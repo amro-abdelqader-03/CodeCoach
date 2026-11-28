@@ -20,6 +20,9 @@ class User extends Authenticatable
             if ($user->evaluation_points === null) {
                 $user->evaluation_points = 5;
             }
+            if ($user->reserved_evaluation_points === null) {
+                $user->reserved_evaluation_points = 0;
+            }
         });
     }
 
@@ -55,7 +58,16 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'evaluation_points' => 'integer',
+            'reserved_evaluation_points' => 'integer',
+            'xp' => 'integer',
+            'coins' => 'integer',
         ];
+    }
+
+    public function getAvailableEvaluationPointsAttribute(): int
+    {
+        return max(0, (int) $this->evaluation_points - (int) $this->reserved_evaluation_points);
     }
 
     public function challenges() { return $this->hasMany(Challenge::class); }

@@ -16,8 +16,10 @@
             <div class="flex flex-wrap items-center gap-2"><span class="rounded-full bg-primary-container/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-secondary">{{ ucfirst($challenge->difficulty) }} difficulty</span><span class="rounded-full bg-surface-container-high px-3 py-1 text-xs font-medium text-on-surface-variant">{{ $challenge->tasks->count() }} tasks</span><span class="admin-badge {{ $challenge->status === 'published' ? 'admin-badge--accent' : '' }}">{{ ucfirst($challenge->status) }}</span></div>
             <div class="flex flex-wrap items-start justify-between gap-4"><div><h1 class="font-headline-xl text-3xl font-semibold tracking-tight sm:text-4xl">{{ $challenge->title }}</h1><p class="mt-3 text-sm text-on-surface-variant">Created by {{ $challenge->user?->name ?? 'Smart Coach' }}</p></div>
                 @if ($isOwner && $challenge->status === 'draft')
-                    @if ($allTasksComplete)
+                    @if ($allTasksComplete && $passingHumanEvaluations >= 3)
                         <form method="post" action="{{ route('challenges.publish', $challenge) }}">@csrf<button class="admin-button admin-button--primary" type="submit">Publish challenge</button></form>
+                    @elseif ($allTasksComplete)
+                        <span class="admin-badge">Human passes: {{ min($passingHumanEvaluations, 3) }}/3</span>
                     @else
                         <span class="admin-badge">Complete all tasks to publish</span>
                     @endif
@@ -26,6 +28,13 @@
             <p class="whitespace-pre-line text-base leading-7 text-on-surface-variant">{{ $challenge->description }}</p>
         </div>
     </article>
+
+    @if ($allTasksComplete && auth()->check() && auth()->user()->role === 'user')
+        <section class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-secondary/20 bg-secondary/10 p-5">
+            <div><h2 class="font-semibold">Challenge tasks complete</h2><p class="mt-1 text-sm text-on-surface-variant">After every task’s AI review finishes, book a human evaluation covering the full challenge. Three human scores of 80 or higher unlock publishing and award 5 coins.</p></div>
+            <a class="admin-link-button admin-link-button--primary" href="{{ route('peer-evaluations.index') }}">Find a human evaluation</a>
+        </section>
+    @endif
 
     <section class="space-y-4" aria-labelledby="challenge-tasks-heading">
         <div><h2 id="challenge-tasks-heading" class="text-xl font-semibold">Complete each task in order</h2><p class="mt-1 text-sm text-on-surface-variant">Upload one source file for each task. The next task unlocks after you submit the previous one.</p></div>

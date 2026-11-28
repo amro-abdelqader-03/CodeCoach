@@ -63,7 +63,7 @@
             <h2 class="admin-form-section-heading">Learning progress</h2>
             <p class="admin-form-section-copy">Adjust the account’s level, rewards, and plan.</p>
             <div class="admin-form-grid">
-                @foreach ([['level', 'Level', 1], ['xp', 'Experience points', 0], ['coins', 'Coins', 0], ['evaluation_points', 'Evaluation points', 0]] as [$field, $label, $minimum])
+                @foreach ([['level', 'Level', 1], ['xp', 'Experience points', 0], ['coins', 'Coins', 0], ['evaluation_points', 'Evaluation points', $user->reserved_evaluation_points ?? 0]] as [$field, $label, $minimum])
                     <label class="admin-form-field">
                         <span class="admin-form-label">{{ $label }}</span>
                         <input class="form-control" type="number" min="{{ $minimum }}" step="1" name="{{ $field }}" value="{{ old($field, $user->$field ?? ($field === 'level' ? 1 : ($field === 'evaluation_points' ? 5 : 0))) }}" required>

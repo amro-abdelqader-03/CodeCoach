@@ -26,7 +26,7 @@
         @if (auth()->user()->role === 'user')
             <section id="my-challenges" class="space-y-5" aria-labelledby="my-challenges-heading">
                 <div class="flex flex-wrap items-end justify-between gap-3">
-                    <div><p class="admin-eyebrow">Your workspace</p><h2 id="my-challenges-heading" class="mt-1 text-2xl font-semibold">My challenges</h2><p class="mt-1 text-sm text-on-surface-variant">New challenges stay private drafts until you publish them.</p></div>
+                    <div><p class="admin-eyebrow">Your workspace</p><h2 id="my-challenges-heading" class="mt-1 text-2xl font-semibold">My challenges</h2><p class="mt-1 text-sm text-on-surface-variant">Drafts stay private until all tasks are complete and you pass three human evaluations.</p></div>
                     <span class="admin-badge">{{ $myChallenges->count() }} created</span>
                 </div>
                 <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -42,10 +42,12 @@
                                 <div class="flex flex-wrap items-center gap-3 pt-1">
                                     <a class="text-sm font-medium text-secondary hover:text-primary" href="{{ route('challenges.show', $challenge) }}">Open challenge →</a>
                                     @if ($challenge->status === 'draft')
-                                        @if ($challenge->tasks->count() > 0 && $completedTasks === $challenge->tasks->count())
+                                        @if ($challenge->tasks->count() > 0 && $completedTasks === $challenge->tasks->count() && $challenge->passing_human_evaluations_count >= 3)
                                             <form method="post" action="{{ route('challenges.publish', $challenge) }}">@csrf<button class="admin-button admin-button--secondary admin-button--small" type="submit">Publish challenge</button></form>
+                                        @elseif ($challenge->tasks->count() > 0 && $completedTasks === $challenge->tasks->count())
+                                            <a class="admin-badge" href="{{ route('peer-evaluations.index') }}">Human passes: {{ min($challenge->passing_human_evaluations_count, 3) }}/3</a>
                                         @else
-                                            <span class="admin-badge">Complete all tasks to publish</span>
+                                            <span class="admin-badge">Complete all tasks first</span>
                                         @endif
                                     @endif
                                 </div>

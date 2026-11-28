@@ -150,7 +150,9 @@ PROMPT;
     public function storeGeneratedCover(string $title, string $difficulty): string
     {
         $path = 'challenges/'.Str::ulid().'.svg';
-        Storage::disk('public')->put($path, $this->coverSvg($title, $difficulty));
+        if (! Storage::disk('public')->put($path, $this->coverSvg($title, $difficulty))) {
+            throw new RuntimeException('The generated challenge cover could not be saved.');
+        }
 
         return $path;
     }

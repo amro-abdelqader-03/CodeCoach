@@ -25,6 +25,8 @@ To build production assets:
 npm run build
 ```
 
+After running migrations, `php artisan db:seed` adds 100 repeatable demo learner accounts (`learner001@smartcoach.test` through `learner100@smartcoach.test`). Their local demo password is `password`.
+
 ## Pages
 
 Public pages are defined in `backend/routes/web.php` and rendered from `backend/resources/views/pages` with the shared `layouts/app.blade.php` layout. The admin area uses `layouts/admin.blade.php` and includes a page for every sidebar item.
@@ -48,7 +50,9 @@ The original static HTML files remain in `frontend/` as design references. Share
 
 Challenge generation uses Vizra ADK `0.0.48` with Ollama through Prism. Set `OLLAMA_URL=http://127.0.0.1:11434/` and `OLLAMA_MODEL=qwen2.5:7b` in `backend/.env`, and pull the model with `ollama pull qwen2.5:7b`. Website URLs are downloaded and summarized locally before Ollama drafts the challenge. Screenshot generation requires a vision model configured with `OLLAMA_VISION_MODEL`; `qwen2.5:7b` is text-only. Challenge covers are generated as local SVG artwork and do not use an image model. Run `php artisan migrate` from `backend/` to create the agent session and trace tables required by Vizra ADK.
 
-Learner-created challenges start as private drafts and can be published after the creator completes every task. The challenge library lists published challenges separately from a signed-in learner's own challenges. Learners upload one UTF-8 source file per task (HTML, CSS, JS, JSX, TS, TSX, Vue, JSON, or TXT, up to 2 MB). Tasks unlock in order; each file gets its own local Ollama review, and its score, summary, strengths, and weaknesses are stored in `challenge_submissions`. An AI score above 80 unlocks peer evaluation for that task submission. Learners can publish 15-minute to 2-hour evaluation slots, book another learner's open slot, and save a human score and feedback when they complete the review. The conversational AI Coach page is marked as in progress; code evaluation is available through each task submission result page.
+Learner-created challenges start as private drafts and can be published after the creator completes every task and passes three human evaluations with scores of at least 80. The challenge library lists published challenges separately from a signed-in learner's own challenges. Learners upload one UTF-8 source file per task (HTML, CSS, JS, JSX, TS, TSX, Vue, JSON, or TXT, up to 2 MB). Tasks unlock in order; each file gets its own local Ollama review, and its score, summary, strengths, and weaknesses are stored in `challenge_submissions`. An AI score of 80 or higher awards 10 XP once for that task. Human evaluation becomes available after all challenge tasks are complete and their AI reviews finish; one evaluation covers every task. Each account starts with 5 evaluation points. Booking transfers 1 point from the learner to the evaluator. Learner cancellations do not refund the point; evaluator cancellations remove their point and return it to the learner. Either participant can cancel until 15 minutes before the appointment, then again from 15 minutes after its start if someone is absent. Evaluation slots can be offered up to five days ahead, last no more than two hours, and contain bookable 15-minute appointments. Evaluators score the whole challenge using ten yes/no criteria worth 10 points each. Passing the third human evaluation awards 5 coins. The AI Coach is a chat powered by the configured local Ollama model.
+
+Admin reports use live platform records and can be filtered to the last 7 days, 30 days, or 12 months. The export action downloads the selected report as CSV.
 
 Evaluation appointment times use `APP_TIMEZONE`, which defaults to `Asia/Amman` and can be overridden in `backend/.env`.
 

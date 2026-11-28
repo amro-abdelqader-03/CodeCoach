@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AdminDashboardController,AuthController,ChallengeGenerationController,ChallengeSubmissionController,PeerEvaluationController,UserPagesController};
+use App\Http\Controllers\{AdminDashboardController,AiCoachController,AuthController,ChallengeGenerationController,ChallengeSubmissionController,PeerEvaluationController,UserPagesController};
 use Illuminate\Support\Facades\Route;
 
 Route::get('/login',[AuthController::class,'loginForm'])->name('login');
@@ -21,6 +21,7 @@ Route::post('/challenges', [UserPagesController::class, 'storeChallenge'])->midd
 Route::post('/challenges/{challenge}/publish', [UserPagesController::class, 'publishChallenge'])->middleware(['auth','role:user'])->name('challenges.publish');
 Route::get('/challenges/{challenge}',[UserPagesController::class,'challenge'])->name('challenges.show');
 Route::view('/ai-evaluation', 'pages.ai_evaluation')->name('ai-evaluation');
+Route::post('/ai-coach/chat', AiCoachController::class)->middleware(['auth', 'role:user', 'throttle:20,1'])->name('ai-coach.chat');
 Route::middleware(['auth','role:user'])->group(function (): void {
     Route::post('/challenges/{challenge}/tasks/{task}/submissions', [ChallengeSubmissionController::class, 'store'])->middleware('throttle:5,1')->name('submissions.store');
     Route::post('/submissions/{submission}/evaluate', [ChallengeSubmissionController::class, 'evaluate'])->middleware('throttle:5,1')->name('submissions.evaluate');
@@ -30,6 +31,7 @@ Route::middleware(['auth','role:user'])->group(function (): void {
     Route::post('/peer-evaluations/slots', [PeerEvaluationController::class, 'storeSlot'])->name('peer-evaluations.slots.store');
     Route::delete('/peer-evaluations/slots/{slot}', [PeerEvaluationController::class, 'destroySlot'])->name('peer-evaluations.slots.destroy');
     Route::post('/peer-evaluations/slots/{slot}/book', [PeerEvaluationController::class, 'book'])->name('peer-evaluations.book');
+    Route::post('/peer-evaluations/appointments/{appointment}/cancel', [PeerEvaluationController::class, 'cancel'])->name('peer-evaluations.appointments.cancel');
     Route::post('/peer-evaluations/appointments/{appointment}/complete', [PeerEvaluationController::class, 'complete'])->name('peer-evaluations.appointments.complete');
 });
 Route::get('/profile',[UserPagesController::class,'profile'])->middleware(['auth','role:user'])->name('profile');
@@ -53,6 +55,7 @@ Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function
     Route::get('/shop-items/{item}',[AdminDashboardController::class,'showItem'])->name('items.show');
     Route::get('/shop-items/{item}/edit',[AdminDashboardController::class,'editItem'])->name('items.edit');
     Route::get('/evaluations',[AdminDashboardController::class,'evaluations'])->name('evaluations');
-    Route::view('/reports','admin.reports')->name('reports');
+    Route::get('/reports',[AdminDashboardController::class,'reports'])->name('reports');
+    Route::get('/reports/export',[AdminDashboardController::class,'exportReports'])->name('reports.export');
     Route::view('/settings','admin.settings')->name('settings');
 });

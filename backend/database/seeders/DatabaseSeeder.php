@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             'plan' => 'free',
         ]);
 
+        $this->call(DemoUserSeeder::class);
         $this->call(AdminUserSeeder::class);
     }
 }

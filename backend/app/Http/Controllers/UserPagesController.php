@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Challenge;
 use App\Models\ChallengeSubmission;
+use App\Models\Appointment;
 use App\Models\ShopItem;
 use App\Services\OllamaChallengeService;
 use Illuminate\Http\Request;
@@ -14,14 +15,51 @@ class UserPagesController extends Controller
 {
     public function profile(Request $request)
     {
-        return view('pages.profile', ['member' => $request->user()]);
+        $member = $request->user();
+
+        return view('pages.profile', [
+            'member' => $member,
+            'challengeCount' => $member->challenges()->count(),
+            'publishedChallengeCount' => $member->challenges()->where('status', 'published')->count(),
+            'reviewsGiven' => Appointment::where('evaluator_id', $member->id)->where('status', 'completed')->count(),
+            'reviewsReceived' => Appointment::where('user_id', $member->id)->where('status', 'completed')->count(),
+        ]);
     }
 
     public function progress(Request $request)
     {
+        $member = $request->user();
+        $submissions = $member->submissions()->whereNotNull('challenge_task_id');
+        $passingHumanEvaluations = Appointment::where('user_id', $member->id)
+            ->where('status', 'completed')
+            ->whereNotNull('challenge_id')
+            ->where('human_score', '>=', 80)
+            ->count();
+        $passedChallenges = Appointment::where('user_id', $member->id)
+            ->where('status', 'completed')
+            ->whereNotNull('challenge_id')
+            ->where('human_score', '>=', 80)
+            ->select('challenge_id', DB::raw('COUNT(*) as passing_count'))
+            ->groupBy('challenge_id')
+            ->havingRaw('COUNT(*) >= 3')
+            ->get()
+            ->count();
+
         return view('pages.gamification', [
-            'member' => $request->user(),
+            'member' => $member,
             'items' => ShopItem::where('is_active', true)->get(),
+            'completedTasks' => (clone $submissions)->whereNotNull('task_completed_at')->distinct('challenge_task_id')->count('challenge_task_id'),
+            'aiPasses' => (clone $submissions)->where('ai_score', '>=', 80)->distinct('challenge_task_id')->count('challenge_task_id'),
+            'passingHumanEvaluations' => $passingHumanEvaluations,
+            'passedChallenges' => $passedChallenges,
+            'reviewsGiven' => Appointment::where('evaluator_id', $member->id)->where('status', 'completed')->count(),
+            'recentSubmissions' => $member->submissions()->whereNotNull('challenge_task_id')->with(['challenge', 'task'])->latest()->take(5)->get(),
+            'recentReviews' => Appointment::with(['challenge', 'evaluator'])
+                ->where('user_id', $member->id)
+                ->where('status', 'completed')
+                ->latest('completed_at')
+                ->take(5)
+                ->get(),
         ]);
     }
 
@@ -44,6 +82,11 @@ class UserPagesController extends Controller
                 'tasks.submissions' => fn ($query) => $query
                     ->where('user_id', $user->id)
                     ->whereNotNull('task_completed_at'),
+            ])->withCount([
+                'appointments as passing_human_evaluations_count' => fn ($query) => $query
+                    ->where('user_id', $user->id)
+                    ->where('status', 'completed')
+                    ->where('human_score', '>=', 80),
             ])->latest()->get()
             : collect();
 
@@ -79,30 +122,52 @@ class UserPagesController extends Controller
             return $progress;
         });
         $allTasksComplete = $taskProgress->isNotEmpty() && $taskProgress->every(fn (array $progress): bool => $progress['completed']);
+        $passingHumanEvaluations = $isOwner
+            ? Appointment::where('challenge_id', $challenge->id)
+                ->where('user_id', $userId)
+                ->where('status', 'completed')
+                ->where('human_score', '>=', 80)
+                ->count()
+            : 0;
 
-        return view('pages.challenge_details', compact('challenge', 'isOwner', 'taskProgress', 'allTasksComplete'));
+        return view('pages.challenge_details', compact('challenge', 'isOwner', 'taskProgress', 'allTasksComplete', 'passingHumanEvaluations'));
     }
 
     public function publishChallenge(Request $request, Challenge $challenge)
     {
-        abort_unless((int) $challenge->user_id === (int) $request->user()->id, 404);
-        abort_unless($challenge->status === 'draft', 409, 'Only draft challenges can be published.');
+        DB::transaction(function () use ($request, $challenge): void {
+            $challenge = Challenge::whereKey($challenge->id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $challenge->user_id === (int) $request->user()->id, 404);
+            abort_unless($challenge->status === 'draft', 409, 'Only draft challenges can be published.');
 
-        $taskIds = $challenge->tasks()->pluck('id');
-        $completedTaskIds = ChallengeSubmission::where('challenge_id', $challenge->id)
-            ->where('user_id', $request->user()->id)
-            ->whereIn('challenge_task_id', $taskIds)
-            ->whereNotNull('task_completed_at')
-            ->pluck('challenge_task_id')
-            ->unique();
+            $taskIds = $challenge->tasks()->pluck('id');
+            $completedTaskIds = ChallengeSubmission::where('challenge_id', $challenge->id)
+                ->where('user_id', $request->user()->id)
+                ->whereIn('challenge_task_id', $taskIds)
+                ->whereNotNull('task_completed_at')
+                ->pluck('challenge_task_id')
+                ->unique();
 
-        if ($taskIds->isEmpty() || $completedTaskIds->count() !== $taskIds->count()) {
-            throw ValidationException::withMessages([
-                'publish' => 'Complete every challenge task before publishing it.',
-            ]);
-        }
+            if ($taskIds->isEmpty() || $completedTaskIds->count() !== $taskIds->count()) {
+                throw ValidationException::withMessages([
+                    'publish' => 'Complete every challenge task before publishing it.',
+                ]);
+            }
 
-        $challenge->update(['status' => 'published']);
+            $passingEvaluations = Appointment::where('challenge_id', $challenge->id)
+                ->where('user_id', $request->user()->id)
+                ->where('status', 'completed')
+                ->where('human_score', '>=', 80)
+                ->count();
+
+            if ($passingEvaluations < 3) {
+                throw ValidationException::withMessages([
+                    'publish' => 'Pass three human evaluations with a score of 80 or higher before publishing this challenge.',
+                ]);
+            }
+
+            $challenge->update(['status' => 'published']);
+        });
 
         return redirect()->route('challenges.show', $challenge)->with('success', 'Your challenge is now published.');
     }
@@ -119,14 +184,22 @@ class UserPagesController extends Controller
             'tasks.*.skills' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $challenge = DB::transaction(function () use ($request, $data, $covers): Challenge {
+        $imagePath = $request->hasFile('image')
+            ? $request->file('image')->store('challenges', 'public')
+            : $covers->storeGeneratedCover($data['title'], $data['difficulty']);
+
+        if (! is_string($imagePath) || $imagePath === '') {
+            throw ValidationException::withMessages([
+                'image' => 'The challenge cover image could not be saved. Please try again.',
+            ]);
+        }
+
+        $challenge = DB::transaction(function () use ($request, $data, $imagePath): Challenge {
             $challenge = $request->user()->challenges()->create([
                 'title' => $data['title'],
                 'description' => $data['description'],
                 'difficulty' => $data['difficulty'],
-                'image' => $request->hasFile('image')
-                    ? $request->file('image')->store('challenges', 'public')
-                    : $covers->storeGeneratedCover($data['title'], $data['difficulty']),
+                'image' => $imagePath,
             ]);
 
             foreach ($data['tasks'] as $task) {
@@ -140,6 +213,6 @@ class UserPagesController extends Controller
             return $challenge;
         });
 
-        return redirect()->route('challenges.show', $challenge)->with('success', 'Your draft challenge is ready. Complete all three tasks to unlock publishing.');
+        return redirect()->route('challenges.show', $challenge)->with('success', 'Your draft challenge is ready. Complete all tasks and pass three human evaluations to publish it.');
     }
 }

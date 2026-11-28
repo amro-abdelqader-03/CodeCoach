@@ -8,6 +8,7 @@ use App\Models\ChallengeSubmission;
 use App\Models\ShopItem;
 use App\Models\User;
 use App\Services\OllamaChallengeService;
+use App\Services\AdminReportService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -143,6 +144,12 @@ class AdminApiController extends Controller
 
     public function updateAppointment(Request $request, Appointment $appointment): JsonResponse
     {
+        abort_if(
+            $appointment->status === 'booked' && $appointment->evaluation_point_status === 'held',
+            409,
+            'Cancel this peer appointment through the participant flow before editing it.',
+        );
+
         $appointment->update($this->appointmentValues($request, $appointment));
 
         return response()->json(['data' => $appointment->fresh()->load(['user', 'evaluator'])]);
@@ -150,7 +157,39 @@ class AdminApiController extends Controller
 
     public function deleteAppointment(Appointment $appointment): Response
     {
-        $appointment->delete();
+        DB::transaction(function () use ($appointment): void {
+            $appointment = Appointment::whereKey($appointment->id)->lockForUpdate()->firstOrFail();
+
+            if ($appointment->status === 'booked' && $appointment->evaluation_point_status === 'held') {
+                $participants = User::whereIn('id', [(int) $appointment->evaluator_id, (int) $appointment->user_id])
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+                $evaluator = $participants->get($appointment->evaluator_id);
+                $learner = $participants->get($appointment->user_id);
+
+                abort_unless(
+                    $evaluator
+                    && $learner
+                    && $evaluator->reserved_evaluation_points > 0
+                    && $evaluator->evaluation_points > 0,
+                    409,
+                    'The appointment evaluation point could not be settled. Contact an administrator.',
+                );
+
+                $evaluator->evaluation_points--;
+                $evaluator->reserved_evaluation_points--;
+                $evaluator->save();
+                $learner->evaluation_points++;
+                $learner->save();
+            }
+
+            if ($slot = $appointment->slot()->lockForUpdate()->first()) {
+                $slot->update(['status' => $slot->end_date->isPast() ? 'completed' : 'open']);
+            }
+            $appointment->delete();
+        });
 
         return response()->noContent();
     }
@@ -204,16 +243,11 @@ class AdminApiController extends Controller
         );
     }
 
-    public function reports(): JsonResponse
+    public function reports(Request $request, AdminReportService $reports): JsonResponse
     {
-        return response()->json([
-            'data' => [
-                'users' => User::where('role', 'user')->count(),
-                'challenges' => Challenge::count(),
-                'appointments' => Appointment::count(),
-                'shop_items' => ShopItem::count(),
-            ],
-        ]);
+        $validated = $request->validate(['range' => ['sometimes', 'in:7,30,365']]);
+
+        return response()->json(['data' => $reports->generate((int) ($validated['range'] ?? 30))]);
     }
 
     public function settings(): JsonResponse
@@ -245,7 +279,7 @@ class AdminApiController extends Controller
             'level' => [$required, 'integer', 'min:1'],
             'xp' => [$required, 'integer', 'min:0'],
             'coins' => [$required, 'integer', 'min:0'],
-            'evaluation_points' => ['sometimes', 'integer', 'min:0'],
+            'evaluation_points' => ['sometimes', 'integer', 'min:'.($user?->reserved_evaluation_points ?? 0)],
             'plan' => [$required, 'string', 'max:40'],
             'profile_pic' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];

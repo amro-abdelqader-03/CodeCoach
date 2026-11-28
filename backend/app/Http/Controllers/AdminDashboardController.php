@@ -7,7 +7,10 @@ use App\Models\Challenge;
 use App\Models\ChallengeSubmission;
 use App\Models\ShopItem;
 use App\Models\User;
+use App\Services\AdminReportService;
+use Illuminate\Http\Request;
 use Illuminate\Contracts\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminDashboardController extends Controller
 {
@@ -88,6 +91,41 @@ class AdminDashboardController extends Controller
             'averageScore' => round((float) ChallengeSubmission::whereNotNull('ai_score')->avg('ai_score'), 1),
             'pendingCount' => ChallengeSubmission::whereIn('status', ['ai_pending', 'ai_failed'])->count(),
         ]);
+    }
+
+    public function reports(Request $request, AdminReportService $reports): View
+    {
+        $validated = $request->validate(['range' => ['sometimes', 'in:7,30,365']]);
+
+        return view('admin.reports', [
+            'report' => $reports->generate((int) ($validated['range'] ?? 30)),
+        ]);
+    }
+
+    public function exportReports(Request $request, AdminReportService $reports): StreamedResponse
+    {
+        $validated = $request->validate(['range' => ['sometimes', 'in:7,30,365']]);
+        $report = $reports->generate((int) ($validated['range'] ?? 30));
+
+        return response()->streamDownload(function () use ($report): void {
+            $stream = fopen('php://output', 'wb');
+            fputcsv($stream, ['Smart Coach report', $report['range_label'], 'Since '.$report['start_date']]);
+            fputcsv($stream, ['Metric', 'Value']);
+            foreach ($report['metrics'] as $metric => $value) {
+                fputcsv($stream, [str_replace('_', ' ', ucfirst($metric)), $value]);
+            }
+            fputcsv($stream, []);
+            fputcsv($stream, ['User growth', 'New users']);
+            foreach ($report['user_growth'] as $bucket) {
+                fputcsv($stream, [$bucket['label'], $bucket['count']]);
+            }
+            fputcsv($stream, []);
+            fputcsv($stream, ['Challenge difficulty', 'Challenges']);
+            foreach ($report['challenge_difficulty'] as $difficulty) {
+                fputcsv($stream, [$difficulty['label'], $difficulty['count']]);
+            }
+            fclose($stream);
+        }, 'smart-coach-report-'.$report['range'].'-days.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function createAppointment(): View

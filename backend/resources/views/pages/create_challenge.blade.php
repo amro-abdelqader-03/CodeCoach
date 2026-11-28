@@ -72,6 +72,7 @@
                 <label class="grid gap-2 text-sm font-semibold" for="result-cover">Challenge cover image <span class="font-normal text-on-surface-variant">(optional)</span>
                     <input class="form-control" id="result-cover" name="image" type="file" accept="image/png,image/jpeg,image/webp">
                 </label>
+                <p class="form-help">The generated cover is saved with the challenge automatically unless you upload a replacement.</p>
                 <div id="result-cover-preview" class="hidden"><img class="max-h-64 w-full rounded-xl object-cover" alt="Generated challenge cover preview"></div>
             </div>
             <div class="admin-form-grid">

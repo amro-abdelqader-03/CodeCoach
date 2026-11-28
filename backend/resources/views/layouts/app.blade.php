@@ -19,38 +19,50 @@
                 <img src="{{ asset('images/Brand_logo.png') }}" alt="" class="h-9 w-9 rounded-lg">
                 <span class="font-headline-sm text-headline-sm font-semibold tracking-tight">Smart Coach</span>
             </a>
-            <nav class="hidden items-center gap-1 md:flex" aria-label="Main navigation">
-                <a href="{{ route('challenges.index') }}" @class(['rounded-full px-3 py-2 transition-colors hover:bg-surface-container-high hover:text-on-surface', 'bg-primary-container text-on-primary-container font-semibold' => request()->routeIs('challenges.*'), 'text-on-surface-variant' => ! request()->routeIs('challenges.*')])>Challenges</a>
-                <a href="{{ route('how-it-works') }}" @class(['rounded-full px-3 py-2 transition-colors hover:bg-surface-container-high hover:text-on-surface', 'bg-primary-container text-on-primary-container font-semibold' => request()->routeIs('how-it-works'), 'text-on-surface-variant' => ! request()->routeIs('how-it-works')])>How it works</a>
+            <nav class="site-nav site-nav--desktop hidden lg:flex" aria-label="Main navigation">
+                <a href="{{ route('challenges.index') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('challenges.*')]) @if (request()->routeIs('challenges.*')) aria-current="page" @endif>Challenges</a>
+                <a href="{{ route('how-it-works') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('how-it-works')]) @if (request()->routeIs('how-it-works')) aria-current="page" @endif>How it works</a>
                 @auth
                     @if (auth()->user()->role === 'user')
-                        <a href="{{ route('challenges.index') }}#my-challenges" class="rounded-full px-3 py-2 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">My challenges</a>
-                        <a href="{{ route('peer-evaluations.index') }}" @class(['rounded-full px-3 py-2 transition-colors hover:bg-surface-container-high hover:text-on-surface', 'bg-primary-container text-on-primary-container font-semibold' => request()->routeIs('peer-evaluations.*'), 'text-on-surface-variant' => ! request()->routeIs('peer-evaluations.*')])>Peer reviews</a>
-                        <a href="{{ route('gamification') }}" @class(['rounded-full px-3 py-2 transition-colors hover:bg-surface-container-high hover:text-on-surface', 'bg-primary-container text-on-primary-container font-semibold' => request()->routeIs('gamification'), 'text-on-surface-variant' => ! request()->routeIs('gamification')])>Progress</a>
+                        <a href="{{ route('peer-evaluations.index') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('peer-evaluations.*')]) @if (request()->routeIs('peer-evaluations.*')) aria-current="page" @endif>Peer reviews</a>
+                        <a href="{{ route('gamification') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('gamification')]) @if (request()->routeIs('gamification')) aria-current="page" @endif>Progress</a>
                     @else
-                        <a href="{{ route('admin.dashboard') }}" class="rounded-full px-3 py-2 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">Admin dashboard</a>
+                        <a href="{{ route('admin.dashboard') }}" class="site-nav-link">Admin dashboard</a>
                     @endif
                 @endauth
-                <a href="{{ route('ai-evaluation') }}" @class(['rounded-full px-3 py-2 transition-colors hover:bg-surface-container-high hover:text-on-surface', 'bg-primary-container text-on-primary-container font-semibold' => request()->routeIs('ai-evaluation'), 'text-on-surface-variant' => ! request()->routeIs('ai-evaluation')])>AI Coach</a>
+                <a href="{{ route('ai-evaluation') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('ai-evaluation*')]) @if (request()->routeIs('ai-evaluation*')) aria-current="page" @endif>AI Coach</a>
             </nav>
             <div class="flex shrink-0 items-center gap-3">
                 @auth
                     @if (auth()->user()->role === 'user')
-                        <a href="{{ route('challenges.create') }}" class="rounded-lg bg-gradient-to-r from-primary-container to-secondary-container px-4 py-2 font-medium text-on-primary-container shadow-[0_0_18px_-2px_rgba(77,142,255,0.35)] transition hover:brightness-110">Create challenge</a>
+                        <a href="{{ route('challenges.create') }}" class="hidden rounded-lg bg-gradient-to-r from-primary-container to-secondary-container px-4 py-2 font-medium text-on-primary-container shadow-[0_0_18px_-2px_rgba(77,142,255,0.35)] transition hover:brightness-110 sm:inline-flex">Create challenge</a>
                         <a href="{{ route('profile') }}" aria-label="{{ auth()->user()->name }} profile" title="{{ auth()->user()->name }}" class="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-on-primary"><span class="material-symbols-outlined text-[19px]" aria-hidden="true">person</span></a>
                     @else
                         <a href="{{ route('admin.dashboard') }}" class="rounded-lg bg-surface-container-high px-4 py-2 text-sm font-medium text-on-surface">Admin</a>
+                        <form method="post" action="{{ route('logout') }}">@csrf<button class="rounded-lg px-3 py-2 text-sm text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface" type="submit">Sign out</button></form>
                     @endif
-                    <form method="post" action="{{ route('logout') }}">@csrf<button class="rounded-lg px-3 py-2 text-sm text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface" type="submit">Sign out</button></form>
                 @else
                     <a href="{{ route('login') }}" class="rounded-lg px-3 py-2 text-sm font-medium text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface">Sign in</a>
-                    <a href="{{ route('register') }}" class="rounded-lg bg-gradient-to-r from-primary-container to-secondary-container px-4 py-2 font-medium text-on-primary-container shadow-[0_0_18px_-2px_rgba(77,142,255,0.35)] transition hover:brightness-110">Create account</a>
+                    <a href="{{ route('register') }}" class="hidden rounded-lg bg-gradient-to-r from-primary-container to-secondary-container px-4 py-2 font-medium text-on-primary-container shadow-[0_0_18px_-2px_rgba(77,142,255,0.35)] transition hover:brightness-110 sm:inline-flex">Create account</a>
                 @endauth
             </div>
         </div>
+        <nav class="site-nav site-nav--mobile flex lg:hidden" aria-label="Mobile main navigation">
+            <a href="{{ route('challenges.index') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('challenges.*')]) @if (request()->routeIs('challenges.*')) aria-current="page" @endif>Challenges</a>
+            <a href="{{ route('how-it-works') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('how-it-works')]) @if (request()->routeIs('how-it-works')) aria-current="page" @endif>How it works</a>
+            @auth
+                @if (auth()->user()->role === 'user')
+                    <a href="{{ route('peer-evaluations.index') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('peer-evaluations.*')]) @if (request()->routeIs('peer-evaluations.*')) aria-current="page" @endif>Peer reviews</a>
+                    <a href="{{ route('gamification') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('gamification')]) @if (request()->routeIs('gamification')) aria-current="page" @endif>Progress</a>
+                @else
+                    <a href="{{ route('admin.dashboard') }}" class="site-nav-link">Admin dashboard</a>
+                @endif
+            @endauth
+            <a href="{{ route('ai-evaluation') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('ai-evaluation*')]) @if (request()->routeIs('ai-evaluation*')) aria-current="page" @endif>AI Coach</a>
+        </nav>
     </header>
 
-    <main class="min-h-[calc(100vh-16rem)] pt-16">
+    <main class="min-h-[calc(100vh-16rem)] pt-28 lg:pt-16">
         @yield('content')
     </main>
 
