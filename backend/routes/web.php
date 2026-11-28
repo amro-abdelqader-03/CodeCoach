@@ -14,6 +14,7 @@ Route::post('/logout',[AuthController::class,'logout'])->middleware('auth')->nam
 Route::view('/', 'pages.home')->name('home');
 Route::view('/how-it-works', 'pages.how_it_works')->name('how-it-works');
 Route::get('/gamification',[UserPagesController::class,'progress'])->middleware(['auth','role:user'])->name('gamification');
+Route::get('/shop',[UserPagesController::class,'shop'])->middleware(['auth','role:user'])->name('shop');
 Route::get('/challenges',[UserPagesController::class,'challenges'])->name('challenges.index');
 Route::view('/challenges/create', 'pages.create_challenge')->middleware(['auth','role:user'])->name('challenges.create');
 Route::post('/challenges/generate', ChallengeGenerationController::class)->middleware(['auth','role:user|admin','throttle:5,1'])->name('challenges.generate');

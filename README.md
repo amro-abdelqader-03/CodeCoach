@@ -33,6 +33,11 @@ npm run build
 
 After running migrations, `php artisan db:seed` adds 100 repeatable demo learner accounts (`learner001@smartcoach.test` through `learner100@smartcoach.test`) and sample shop rewards priced in coins and XP. Their local demo password is `password`.
 
+## Project links
+
+- [Trello board](https://trello.com/invite/b/6b0b2bf2299898a543ee1985/ATTIebe85808ae538ef1fea7d89d34da6900E87C9FE2/smartcoash)
+- [Figma design](https://www.figma.com/design/IZhVnVtVbPx2cYUdYs8nxe/Untitled?node-id=0-1&t=lfZJvh9Mh83TPu9z-1)
+
 ## Pages
 
 Public pages are defined in `backend/routes/web.php` and rendered from `backend/resources/views/pages` with the shared `layouts/app.blade.php` layout. The admin area uses `layouts/admin.blade.php` and includes a page for every sidebar item.
@@ -42,6 +47,7 @@ Public pages are defined in `backend/routes/web.php` and rendered from `backend/
 | Home | `/` |
 | How it works | `/how-it-works` |
 | Gamification | `/gamification` |
+| Rewards shop | `/shop` |
 | Challenges | `/challenges` |
 | Create a challenge | `/challenges/create` |
 | Challenge details | `/challenges/{challenge}` |
@@ -74,6 +80,6 @@ Admin data endpoints are served under `/api/admin` and require a Sanctum token w
 }
 ```
 
-Send the returned token as `Authorization: Bearer <token>` and include `Accept: application/json`. The API includes `/me`, `/dashboard`, and list, detail, create, update, and delete endpoints for `/users`, `/challenges`, `/appointments`, and `/shop-items`; it also exposes read-only `/evaluations`, `/reports`, and `/settings` endpoints. `/evaluations` returns paginated challenge submissions with their AI and peer review details. `POST /api/admin/logout` revokes the current token or ends the current admin session. The existing `/admin` URLs render the Blade admin pages; their data forms submit through this protected API using the signed-in admin session.
+Send the returned token as `Authorization: Bearer <token>` and include `Accept: application/json`. The API includes `/me`, `/dashboard`, and list, detail, create, update, and delete endpoints for `/users`, `/challenges`, `/appointments`, and `/shop-items`; it also exposes read-only `/evaluations`, `/reports`, and `/settings` endpoints. `/evaluations` returns paginated challenge submissions with their AI and peer review details. `POST /api/admin/logout` revokes the current token or ends the current admin session. The existing `/admin` URLs render the Blade admin pages; the dashboard reads its summary from this protected API with Axios, and admin data forms submit through the API using the signed-in admin session.
 
 Run `php artisan migrate` from `backend/` after installing dependencies to create the Sanctum personal access token table along with the application's other tables.

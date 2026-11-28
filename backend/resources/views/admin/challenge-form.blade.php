@@ -186,26 +186,13 @@
         message.classList.add('hidden');
 
         try {
-            const response = await fetch(form.dataset.endpoint, {
-                method: 'POST',
+            const response = await window.axios.post(form.dataset.endpoint, payload, {
                 headers: {
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value,
                 },
-                body: payload,
             });
-
-            let data;
-            try {
-                data = await response.json();
-            } catch {
-                throw new Error('The response could not be read. Try again with smaller screenshots.');
-            }
-
-            if (!response.ok) {
-                const firstError = Object.values(data.errors || {}).flat()[0];
-                throw new Error(firstError || data.message || 'Challenge generation failed. Please try again.');
-            }
+            const data = response.data;
 
             const challenge = data.challenge;
             previewGeneratedCover(challenge.cover_image);
@@ -222,7 +209,9 @@
             showMessage(data.notice || 'Draft added to the challenge form. Review and edit it before saving.');
             document.getElementById('admin-challenge-title').focus({ preventScroll: true });
         } catch (error) {
-            showMessage(error.message || 'Challenge generation failed. Please try again.', true);
+            const payload = error.response?.data || {};
+            const firstError = Object.values(payload.errors || {}).flat()[0];
+            showMessage(firstError || payload.message || error.message || 'Challenge generation failed. Please try again.', true);
         } finally {
             generateButton.disabled = false;
             generateButton.innerHTML = '<span class="material-symbols-outlined text-lg" aria-hidden="true">auto_awesome</span>Generate draft';

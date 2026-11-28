@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
-    <header><p class="admin-eyebrow">Learning journey</p><h1 class="mt-2 text-3xl font-semibold tracking-tight">Your progress</h1><p class="mt-2 text-sm text-on-surface-variant">Track your practice, feedback, and rewards over time.</p></header>
+    <header class="flex flex-wrap items-end justify-between gap-4"><div><p class="admin-eyebrow">Learning journey</p><h1 class="mt-2 text-3xl font-semibold tracking-tight">Your progress</h1><p class="mt-2 text-sm text-on-surface-variant">Track your practice, feedback, and rewards over time.</p></div><a href="{{ route('shop') }}" class="admin-link-button admin-link-button--primary"><span class="material-symbols-outlined text-lg" aria-hidden="true">shopping_bag</span>Open rewards shop</a></header>
 
     <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Learning progress">
         @foreach ([[$member->level, 'Level'], [$member->xp, 'Experience points'], [$member->coins, 'Coins'], [$completedTasks, 'Tasks completed'], [$aiPasses, 'AI passes'], [$passingHumanEvaluations, 'Human evaluation passes'], [$passedChallenges, 'Challenges passed'], [$reviewsGiven, 'Peer reviews completed']] as [$value, $label])
@@ -36,15 +36,5 @@
         </article>
     </section>
 
-    <section>
-        <div class="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-xl font-semibold">Rewards shop</h2><p class="mt-1 text-sm text-on-surface-variant">Spend coins or XP on available rewards.</p></div><span class="admin-badge admin-badge--accent">{{ number_format($member->coins) }} coins</span></div>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            @forelse ($items as $item)
-                <article class="overflow-hidden rounded-xl border border-white/5 bg-surface-container-low"><img src="{{ Storage::disk('public')->url($item->image) }}" alt="{{ $item->name }}" class="h-40 w-full object-cover"><div class="p-4"><h3 class="font-medium">{{ $item->name }}</h3><p class="mt-1 text-sm text-on-surface-variant">{{ $item->price }} {{ strtoupper($item->currency) }}</p></div></article>
-            @empty
-                <p class="text-sm text-on-surface-variant">No rewards are available yet.</p>
-            @endforelse
-        </div>
-    </section>
 </div>
 @endsection

@@ -16,14 +16,7 @@ class AdminDashboardController extends Controller
 {
     public function index(): View
     {
-        return view('admin.dashboard', [
-            'userCount' => User::where('role', 'user')->count(),
-            'challengeCount' => Challenge::count(),
-            'appointmentCount' => Appointment::count(),
-            'itemCount' => ShopItem::count(),
-            'appointments' => Appointment::with(['user', 'evaluator'])->latest()->take(5)->get(),
-            'recentUsers' => User::where('role', 'user')->latest()->take(4)->get(),
-        ]);
+        return view('admin.dashboard');
     }
 
     public function users(): View

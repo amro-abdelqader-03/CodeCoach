@@ -26,6 +26,7 @@
                     @if (auth()->user()->role === 'user')
                         <a href="{{ route('peer-evaluations.index') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('peer-evaluations.*')]) @if (request()->routeIs('peer-evaluations.*')) aria-current="page" @endif>Peer reviews</a>
                         <a href="{{ route('gamification') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('gamification')]) @if (request()->routeIs('gamification')) aria-current="page" @endif>Progress</a>
+                        <a href="{{ route('shop') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('shop')]) @if (request()->routeIs('shop')) aria-current="page" @endif>Shop</a>
                     @else
                         <a href="{{ route('admin.dashboard') }}" class="site-nav-link">Admin dashboard</a>
                     @endif
@@ -54,6 +55,7 @@
                 @if (auth()->user()->role === 'user')
                     <a href="{{ route('peer-evaluations.index') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('peer-evaluations.*')]) @if (request()->routeIs('peer-evaluations.*')) aria-current="page" @endif>Peer reviews</a>
                     <a href="{{ route('gamification') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('gamification')]) @if (request()->routeIs('gamification')) aria-current="page" @endif>Progress</a>
+                    <a href="{{ route('shop') }}" @class(['site-nav-link', 'is-active' => request()->routeIs('shop')]) @if (request()->routeIs('shop')) aria-current="page" @endif>Shop</a>
                 @else
                     <a href="{{ route('admin.dashboard') }}" class="site-nav-link">Admin dashboard</a>
                 @endif
@@ -78,6 +80,9 @@
                     <a class="hover:text-secondary" href="{{ route('challenges.index') }}">Challenges</a>
                     <a class="hover:text-secondary" href="{{ route('how-it-works') }}">How it works</a>
                     <a class="hover:text-secondary" href="{{ route('gamification') }}">Gamification</a>
+                    @auth
+                        @if (auth()->user()->role === 'user')<a class="hover:text-secondary" href="{{ route('shop') }}">Shop</a>@endif
+                    @endauth
                 </div>
                 <div class="flex flex-col gap-2 text-on-surface-variant">
                     <span class="mb-1 text-xs font-semibold uppercase tracking-wider text-outline">Account</span>

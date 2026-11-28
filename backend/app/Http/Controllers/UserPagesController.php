@@ -47,7 +47,6 @@ class UserPagesController extends Controller
 
         return view('pages.gamification', [
             'member' => $member,
-            'items' => ShopItem::where('is_active', true)->get(),
             'completedTasks' => (clone $submissions)->whereNotNull('task_completed_at')->distinct('challenge_task_id')->count('challenge_task_id'),
             'aiPasses' => (clone $submissions)->where('ai_score', '>=', 80)->distinct('challenge_task_id')->count('challenge_task_id'),
             'passingHumanEvaluations' => $passingHumanEvaluations,
@@ -60,6 +59,14 @@ class UserPagesController extends Controller
                 ->latest('completed_at')
                 ->take(5)
                 ->get(),
+        ]);
+    }
+
+    public function shop(Request $request)
+    {
+        return view('pages.shop', [
+            'member' => $request->user(),
+            'items' => ShopItem::where('is_active', true)->latest()->paginate(12),
         ]);
     }
 
