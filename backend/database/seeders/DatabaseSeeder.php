@@ -26,5 +26,6 @@ class DatabaseSeeder extends Seeder
 
         $this->call(DemoUserSeeder::class);
         $this->call(AdminUserSeeder::class);
+        $this->call(ShopItemSeeder::class);
     }
 }

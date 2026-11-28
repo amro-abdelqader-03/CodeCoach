@@ -8,7 +8,7 @@
 
     <section class="flex flex-col gap-5 rounded-2xl border border-white/10 bg-surface-container-low p-5 sm:flex-row sm:items-center sm:p-7">
         @if ($member->profile_pic)
-            <img src="{{ asset('storage/'.$member->profile_pic) }}" alt="{{ $member->name }} profile" class="h-20 w-20 rounded-full object-cover">
+            <img src="{{ Storage::disk('public')->url($member->profile_pic) }}" alt="{{ $member->name }} profile" class="h-20 w-20 rounded-full object-cover">
         @else
             <span class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-primary-container text-2xl font-semibold text-on-primary-container" aria-hidden="true">{{ strtoupper(substr($member->name, 0, 1)) }}</span>
         @endif

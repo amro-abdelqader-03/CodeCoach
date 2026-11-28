@@ -30,7 +30,7 @@
                 <tbody>
                     @forelse ($challenges as $challenge)
                         <tr>
-                            <td><div class="flex min-w-52 items-center gap-3">@if ($challenge->image)<img src="{{ asset('storage/'.$challenge->image) }}" alt="" class="h-11 w-14 shrink-0 rounded-lg object-cover">@else<span class="flex h-11 w-14 shrink-0 items-center justify-center rounded-lg bg-surface-container-high text-secondary"><span class="material-symbols-outlined" aria-hidden="true">code_blocks</span></span>@endif<span class="min-w-0"><span class="block max-w-xs truncate font-medium">{{ $challenge->title }}</span><span class="mt-1 block max-w-sm truncate text-xs text-on-surface-variant">{{ $challenge->description }}</span></span></div></td>
+                            <td><div class="flex min-w-52 items-center gap-3">@if ($challenge->image)<img src="{{ Storage::disk('public')->url($challenge->image) }}" alt="" class="h-11 w-14 shrink-0 rounded-lg object-cover">@else<span class="flex h-11 w-14 shrink-0 items-center justify-center rounded-lg bg-surface-container-high text-secondary"><span class="material-symbols-outlined" aria-hidden="true">code_blocks</span></span>@endif<span class="min-w-0"><span class="block max-w-xs truncate font-medium">{{ $challenge->title }}</span><span class="mt-1 block max-w-sm truncate text-xs text-on-surface-variant">{{ $challenge->description }}</span></span></div></td>
                             <td><span class="admin-badge {{ $challenge->difficulty === 'hard' ? 'admin-badge--danger' : ($challenge->difficulty === 'easy' ? 'admin-badge--accent' : '') }}">{{ ucfirst($challenge->difficulty) }}</span></td>
                             <td><span class="admin-badge {{ $challenge->status === 'published' ? 'admin-badge--accent' : '' }}">{{ ucfirst($challenge->status) }}</span></td>
                             <td>{{ $challenge->user?->name ?? 'Unassigned' }}</td>
@@ -52,7 +52,7 @@
                 </tbody>
             </table>
         </div>
-        @if ($challenges->hasPages())<div class="border-t border-white/10 px-5 py-4">{{ $challenges->links() }}</div>@endif
+        @if ($challenges->hasPages())<div class="border-t border-white/10 px-5 py-4">{{ $challenges->links('vendor.pagination.first-last') }}</div>@endif
     </section>
 </div>
 @endsection

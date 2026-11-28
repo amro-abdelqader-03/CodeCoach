@@ -12,6 +12,12 @@ composer install
 npm install
 ```
 
+Create Laravel's public storage link so generated challenge covers, uploaded images, and seeded shop artwork can be displayed:
+
+```bash
+php artisan storage:link
+```
+
 Start Laravel and Vite in separate terminals:
 
 ```bash
@@ -25,7 +31,7 @@ To build production assets:
 npm run build
 ```
 
-After running migrations, `php artisan db:seed` adds 100 repeatable demo learner accounts (`learner001@smartcoach.test` through `learner100@smartcoach.test`). Their local demo password is `password`.
+After running migrations, `php artisan db:seed` adds 100 repeatable demo learner accounts (`learner001@smartcoach.test` through `learner100@smartcoach.test`) and sample shop rewards priced in coins and XP. Their local demo password is `password`.
 
 ## Pages
 

@@ -22,7 +22,7 @@
     @if ($record instanceof \App\Models\ShopItem)
         <section class="admin-panel p-5 sm:p-6">
             <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
-                <img src="{{ asset('storage/'.$record->image) }}" alt="{{ $record->name }}" class="h-32 w-32 rounded-2xl border border-white/10 object-cover">
+                <img src="{{ Storage::disk('public')->url($record->image) }}" alt="{{ $record->name }}" class="h-32 w-32 rounded-2xl border border-white/10 object-cover">
                 <div><p class="admin-eyebrow">{{ ucfirst($record->type) }}</p><h2 class="mt-1 text-2xl font-semibold">{{ $record->name }}</h2><p class="mt-2 text-on-surface-variant">{{ number_format($record->price) }} {{ strtoupper($record->currency) }}</p><span class="admin-badge mt-3 {{ $record->is_active ? 'admin-badge--accent' : '' }}">{{ $record->is_active ? 'Available in shop' : 'Hidden from shop' }}</span></div>
             </div>
         </section>

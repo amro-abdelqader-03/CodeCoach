@@ -51,7 +51,7 @@
                 </tbody>
             </table>
         </div>
-        @if ($appointments->hasPages())<div class="border-t border-white/10 px-5 py-4">{{ $appointments->links() }}</div>@endif
+        @if ($appointments->hasPages())<div class="border-t border-white/10 px-5 py-4">{{ $appointments->links('vendor.pagination.first-last') }}</div>@endif
     </section>
 </div>
 @endsection

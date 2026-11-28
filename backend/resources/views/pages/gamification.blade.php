@@ -37,10 +37,10 @@
     </section>
 
     <section>
-        <div class="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-xl font-semibold">Rewards shop</h2><p class="mt-1 text-sm text-on-surface-variant">Spend coins on available rewards.</p></div><span class="admin-badge admin-badge--accent">{{ number_format($member->coins) }} coins</span></div>
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-xl font-semibold">Rewards shop</h2><p class="mt-1 text-sm text-on-surface-variant">Spend coins or XP on available rewards.</p></div><span class="admin-badge admin-badge--accent">{{ number_format($member->coins) }} coins</span></div>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             @forelse ($items as $item)
-                <article class="overflow-hidden rounded-xl border border-white/5 bg-surface-container-low"><img src="{{ asset('storage/'.$item->image) }}" alt="{{ $item->name }}" class="h-40 w-full object-cover"><div class="p-4"><h3 class="font-medium">{{ $item->name }}</h3><p class="mt-1 text-sm text-on-surface-variant">{{ $item->price }} {{ strtoupper($item->currency) }}</p></div></article>
+                <article class="overflow-hidden rounded-xl border border-white/5 bg-surface-container-low"><img src="{{ Storage::disk('public')->url($item->image) }}" alt="{{ $item->name }}" class="h-40 w-full object-cover"><div class="p-4"><h3 class="font-medium">{{ $item->name }}</h3><p class="mt-1 text-sm text-on-surface-variant">{{ $item->price }} {{ strtoupper($item->currency) }}</p></div></article>
             @empty
                 <p class="text-sm text-on-surface-variant">No rewards are available yet.</p>
             @endforelse

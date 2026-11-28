@@ -22,7 +22,7 @@
                 <tr><td colspan="6" class="admin-empty">No challenge submissions yet.</td></tr>
             @endforelse
         </tbody></table></div>
-        @if ($submissions->hasPages())<div class="border-t border-white/10 px-5 py-4">{{ $submissions->links() }}</div>@endif
+        @if ($submissions->hasPages())<div class="border-t border-white/10 px-5 py-4">{{ $submissions->links('vendor.pagination.first-last') }}</div>@endif
     </section>
 </div>
 @endsection

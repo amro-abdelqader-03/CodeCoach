@@ -55,7 +55,7 @@
                 @error('image')<span class="form-error">{{ $message }}</span>@enderror
             </label>
             @if ($editing)
-                <div class="admin-form-field admin-form-field--wide"><span class="admin-form-label">Current image</span><img src="{{ asset('storage/'.$item->image) }}" alt="Current image for {{ $item->name }}" class="h-28 w-28 rounded-xl border border-white/10 object-cover"></div>
+                <div class="admin-form-field admin-form-field--wide"><span class="admin-form-label">Current image</span><img src="{{ Storage::disk('public')->url($item->image) }}" alt="Current image for {{ $item->name }}" class="h-28 w-28 rounded-xl border border-white/10 object-cover"></div>
             @endif
             <label class="form-check-row admin-form-field--wide rounded-xl border border-white/10 bg-surface-container/60 p-4">
                 <input type="hidden" name="is_active" value="0">

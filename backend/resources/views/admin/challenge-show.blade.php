@@ -16,7 +16,7 @@
     </header>
 
     <section class="admin-panel overflow-hidden">
-        @if ($challenge->image)<img src="{{ asset('storage/'.$challenge->image) }}" alt="{{ $challenge->title }}" class="max-h-[28rem] w-full object-cover">@endif
+        @if ($challenge->image)<img src="{{ Storage::disk('public')->url($challenge->image) }}" alt="{{ $challenge->title }}" class="max-h-[28rem] w-full object-cover">@endif
         <div class="space-y-4 p-5 sm:p-7">
             <div class="flex flex-wrap items-center gap-2"><span class="admin-badge {{ $challenge->difficulty === 'hard' ? 'admin-badge--danger' : 'admin-badge--accent' }}">{{ ucfirst($challenge->difficulty) }} difficulty</span><span class="admin-badge">{{ $challenge->tasks->count() }} tasks</span></div>
             <p class="whitespace-pre-line leading-7 text-on-surface-variant">{{ $challenge->description }}</p>

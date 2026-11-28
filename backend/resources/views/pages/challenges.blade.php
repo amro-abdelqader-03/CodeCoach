@@ -33,7 +33,7 @@
                     @forelse ($myChallenges as $challenge)
                         @php($completedTasks = $challenge->tasks->filter(fn ($task) => $task->submissions->isNotEmpty())->count())
                         <article class="overflow-hidden rounded-xl border border-white/10 bg-surface-container-low">
-                            @if ($challenge->image)<img src="{{ asset('storage/'.$challenge->image) }}" alt="{{ $challenge->title }}" class="h-44 w-full object-cover">@endif
+                            @if ($challenge->image)<img src="{{ Storage::disk('public')->url($challenge->image) }}" alt="{{ $challenge->title }}" class="h-44 w-full object-cover">@endif
                             <div class="space-y-3 p-5">
                                 <div class="flex items-center justify-between gap-2"><span class="text-xs uppercase text-secondary">{{ $challenge->difficulty }}</span><span class="admin-badge {{ $challenge->status === 'published' ? 'admin-badge--accent' : '' }}">{{ ucfirst($challenge->status) }}</span></div>
                                 <h3 class="text-lg font-semibold">{{ $challenge->title }}</h3>
@@ -66,7 +66,7 @@
         <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             @forelse ($challenges as $challenge)
                 <article class="overflow-hidden rounded-xl border border-white/10 bg-surface-container-low">
-                    @if ($challenge->image)<img src="{{ asset('storage/'.$challenge->image) }}" alt="{{ $challenge->title }}" class="h-44 w-full object-cover">@endif
+                    @if ($challenge->image)<img src="{{ Storage::disk('public')->url($challenge->image) }}" alt="{{ $challenge->title }}" class="h-44 w-full object-cover">@endif
                     <div class="space-y-2 p-5">
                         <p class="text-xs uppercase text-secondary">{{ $challenge->difficulty }}</p>
                         <h3 class="text-lg font-semibold">{{ $challenge->title }}</h3>

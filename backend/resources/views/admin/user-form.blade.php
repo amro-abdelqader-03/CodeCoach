@@ -54,7 +54,7 @@
                     @error('profile_pic')<span class="form-error">{{ $message }}</span>@enderror
                 </label>
                 @if ($editing && $user->profile_pic)
-                    <div class="admin-form-field admin-form-field--wide"><span class="admin-form-label">Current picture</span><img src="{{ asset('storage/'.$user->profile_pic) }}" alt="Current profile picture for {{ $user->name }}" class="h-16 w-16 rounded-full border border-white/10 object-cover"></div>
+                    <div class="admin-form-field admin-form-field--wide"><span class="admin-form-label">Current picture</span><img src="{{ Storage::disk('public')->url($user->profile_pic) }}" alt="Current profile picture for {{ $user->name }}" class="h-16 w-16 rounded-full border border-white/10 object-cover"></div>
                 @endif
             </div>
         </section>

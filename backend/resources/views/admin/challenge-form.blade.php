@@ -93,7 +93,7 @@
                 </label>
                 <div id="admin-generated-cover-preview" class="admin-form-field admin-form-field--wide hidden"><span class="admin-form-label">AI generated cover preview</span><img class="max-h-56 w-full rounded-xl border border-white/10 object-cover" alt="Generated challenge cover preview"></div>
                 @if ($editing && $challenge->image)
-                    <div class="admin-form-field admin-form-field--wide"><span class="admin-form-label">Current image</span><img src="{{ asset('storage/'.$challenge->image) }}" alt="Current cover image for {{ $challenge->title }}" class="max-h-48 w-fit rounded-xl border border-white/10 object-cover"></div>
+                    <div class="admin-form-field admin-form-field--wide"><span class="admin-form-label">Current image</span><img src="{{ Storage::disk('public')->url($challenge->image) }}" alt="Current cover image for {{ $challenge->title }}" class="max-h-48 w-fit rounded-xl border border-white/10 object-cover"></div>
                 @endif
             </div>
         </section>

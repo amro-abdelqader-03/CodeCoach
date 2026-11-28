@@ -30,7 +30,7 @@
                 <tbody>
                     @forelse ($items as $item)
                         <tr>
-                            <td><div class="flex min-w-44 items-center gap-3"><img src="{{ asset('storage/'.$item->image) }}" alt="" class="h-11 w-11 shrink-0 rounded-lg object-cover"><span><span class="block font-medium">{{ $item->name }}</span><span class="mt-1 block text-xs text-on-surface-variant">Added {{ $item->created_at->format('M j, Y') }}</span></span></div></td>
+                            <td><div class="flex min-w-44 items-center gap-3"><img src="{{ Storage::disk('public')->url($item->image) }}" alt="" class="h-11 w-11 shrink-0 rounded-lg object-cover"><span><span class="block font-medium">{{ $item->name }}</span><span class="mt-1 block text-xs text-on-surface-variant">Added {{ $item->created_at->format('M j, Y') }}</span></span></div></td>
                             <td><span class="admin-badge">{{ ucfirst($item->type) }}</span></td>
                             <td class="font-label-mono">{{ number_format($item->price) }} {{ strtoupper($item->currency) }}</td>
                             <td><span class="admin-badge {{ $item->is_active ? 'admin-badge--accent' : '' }}">{{ $item->is_active ? 'Available' : 'Hidden' }}</span></td>
@@ -51,7 +51,7 @@
                 </tbody>
             </table>
         </div>
-        @if ($items->hasPages())<div class="border-t border-white/10 px-5 py-4">{{ $items->links() }}</div>@endif
+        @if ($items->hasPages())<div class="border-t border-white/10 px-5 py-4">{{ $items->links('vendor.pagination.first-last') }}</div>@endif
     </section>
 </div>
 @endsection

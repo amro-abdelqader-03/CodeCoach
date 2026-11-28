@@ -11,7 +11,7 @@
     @if ($errors->has('submission_file'))<p role="alert" class="rounded-xl border border-error/25 bg-error-container/20 px-4 py-3 text-sm text-error">{{ $errors->first('submission_file') }}</p>@endif
 
     <article class="overflow-hidden rounded-2xl border border-white/10 bg-surface-container-low shadow-xl">
-        @if ($challenge->image)<img src="{{ asset('storage/'.$challenge->image) }}" alt="{{ $challenge->title }}" class="max-h-[30rem] w-full object-cover">@endif
+        @if ($challenge->image)<img src="{{ Storage::disk('public')->url($challenge->image) }}" alt="{{ $challenge->title }}" class="max-h-[30rem] w-full object-cover">@endif
         <div class="space-y-5 p-5 sm:p-8">
             <div class="flex flex-wrap items-center gap-2"><span class="rounded-full bg-primary-container/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-secondary">{{ ucfirst($challenge->difficulty) }} difficulty</span><span class="rounded-full bg-surface-container-high px-3 py-1 text-xs font-medium text-on-surface-variant">{{ $challenge->tasks->count() }} tasks</span><span class="admin-badge {{ $challenge->status === 'published' ? 'admin-badge--accent' : '' }}">{{ ucfirst($challenge->status) }}</span></div>
             <div class="flex flex-wrap items-start justify-between gap-4"><div><h1 class="font-headline-xl text-3xl font-semibold tracking-tight sm:text-4xl">{{ $challenge->title }}</h1><p class="mt-3 text-sm text-on-surface-variant">Created by {{ $challenge->user?->name ?? 'Smart Coach' }}</p></div>
