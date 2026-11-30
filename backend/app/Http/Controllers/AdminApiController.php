@@ -185,7 +185,9 @@ class AdminApiController extends Controller
                 $learner->save();
             }
 
-            if ($slot = $appointment->slot()->lockForUpdate()->first()) {
+            /** @var \App\Models\EvaluationSlot|null $slot */
+            $slot = $appointment->slot()->lockForUpdate()->first();
+            if ($slot) {
                 $slot->update(['status' => $slot->end_date->isPast() ? 'completed' : 'open']);
             }
             $appointment->delete();
