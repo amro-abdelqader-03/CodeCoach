@@ -1,4 +1,4 @@
-import { api, apiMessage, apiOrigin, ensureCsrfCookie, pageQuery, readCookie, responseData, setError, storageUrl } from '../shared/api.js';
+import { api, apiMessage, pageQuery, responseData, setError, storageUrl } from '../shared/api.js';
 import { fetchAll, initializeAdminForm, populateSelect, setCurrentImage, setField, showFormError } from '../shared/form-tools.js';
 
 export async function initializeChallengeFormPage() {
@@ -64,19 +64,7 @@ function initializeChallengeGenerator() {
         message.classList.add('hidden');
 
         try {
-            await ensureCsrfCookie();
-            const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
-            const token = readCookie('XSRF-TOKEN');
-            if (token) headers['X-XSRF-TOKEN'] = token;
-            const response = await fetch(new URL(form.dataset.endpoint, apiOrigin), {
-                method: 'POST', credentials: 'include', headers, body: payload,
-            });
-            const result = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                const error = new Error(apiMessage({ response: { status: response.status, data: result } }));
-                error.response = { status: response.status, data: result };
-                throw error;
-            }
+            const result = await api(form.dataset.endpoint, { method: 'POST', body: payload });
             const challenge = result.challenge || {};
             if (challenge.cover_image) {
                 const preview = document.getElementById('admin-generated-cover-preview');

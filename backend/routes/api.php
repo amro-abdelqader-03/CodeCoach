@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminApiController;
 use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\ChallengeGenerationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('api.admin.')->group(function (): void {
@@ -21,6 +22,9 @@ Route::prefix('admin')->name('api.admin.')->group(function (): void {
         Route::patch('/users/{user}', [AdminApiController::class, 'updateUser'])->name('users.patch');
         Route::delete('/users/{user}', [AdminApiController::class, 'deleteUser'])->name('users.destroy');
 
+        Route::post('/challenges/generate', ChallengeGenerationController::class)
+            ->middleware('throttle:5,1')
+            ->name('challenges.generate');
         Route::get('/challenges', [AdminApiController::class, 'challenges'])->name('challenges.index');
         Route::post('/challenges', [AdminApiController::class, 'storeChallenge'])->name('challenges.store');
         Route::get('/challenges/{challenge}', [AdminApiController::class, 'showChallenge'])->name('challenges.show');
@@ -44,6 +48,7 @@ Route::prefix('admin')->name('api.admin.')->group(function (): void {
 
         Route::get('/evaluations', [AdminApiController::class, 'evaluations'])->name('evaluations.index');
         Route::get('/reports', [AdminApiController::class, 'reports'])->name('reports.index');
+        Route::get('/reports/export', [AdminApiController::class, 'exportReports'])->name('reports.export');
         Route::get('/settings', [AdminApiController::class, 'settings'])->name('settings.index');
     });
 });

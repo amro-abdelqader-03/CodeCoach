@@ -3,6 +3,24 @@ export const apiBase = new URL(apiMeta?.content || '/api/admin', window.location
 if (!apiBase.pathname.endsWith('/')) apiBase.pathname += '/';
 export const apiOrigin = apiBase.origin;
 export const pageQuery = new URLSearchParams(window.location.search);
+const adminTokenKey = 'smartcoach.admin.token';
+
+export function getAdminToken() {
+    return sessionStorage.getItem(adminTokenKey) || '';
+}
+
+export function setAdminToken(token) {
+    sessionStorage.setItem(adminTokenKey, token);
+}
+
+export function clearAdminToken() {
+    sessionStorage.removeItem(adminTokenKey);
+}
+
+export function redirectToAdminLogin() {
+    if (/\/admin\/login\/?$|\/login\.html$/i.test(window.location.pathname)) return;
+    window.location.replace('/admin/login');
+}
 
 export const resourcePaths = {
     user: 'users',
@@ -47,11 +65,15 @@ export function apiMessage(error) {
 
 export async function api(path, options = {}) {
     const method = (options.method || 'GET').toUpperCase();
+    const apiPath = String(path).replace(/^\/+/, '');
+    const isLoginRequest = apiPath === 'login';
     if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) await ensureCsrfCookie();
 
     const headers = new Headers(options.headers || {});
     headers.set('Accept', 'application/json');
     headers.set('X-Requested-With', 'XMLHttpRequest');
+    const token = getAdminToken();
+    if (token && !isLoginRequest) headers.set('Authorization', `Bearer ${token}`);
     const xsrfToken = readCookie('XSRF-TOKEN');
     if (xsrfToken && !headers.has('X-XSRF-TOKEN')) headers.set('X-XSRF-TOKEN', xsrfToken);
 
@@ -67,11 +89,53 @@ export async function api(path, options = {}) {
         try { data = JSON.parse(responseText); } catch { data = { message: responseText }; }
     }
     if (!response.ok) {
+        if ([401, 403].includes(response.status) && !isLoginRequest) {
+            clearAdminToken();
+            redirectToAdminLogin();
+        }
         const error = new Error(apiMessage({ response: { status: response.status, data } }));
         error.response = { status: response.status, data };
         throw error;
     }
     return data ?? {};
+}
+
+export async function downloadApiFile(path, fallbackName = 'download.csv') {
+    const headers = new Headers({
+        Accept: 'text/csv, application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+    });
+    const token = getAdminToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+
+    const response = await fetch(endpoint(path), {
+        method: 'GET',
+        credentials: 'include',
+        headers,
+    });
+
+    if (!response.ok) {
+        const responseText = await response.text();
+        let data = null;
+        try { data = responseText ? JSON.parse(responseText) : null; } catch { data = { message: responseText }; }
+        if ([401, 403].includes(response.status)) {
+            clearAdminToken();
+            redirectToAdminLogin();
+        }
+        const error = new Error(apiMessage({ response: { status: response.status, data } }));
+        error.response = { status: response.status, data };
+        throw error;
+    }
+
+    const filename = response.headers.get('Content-Disposition')?.match(/filename="?([^";]+)"?/i)?.[1] || fallbackName;
+    const objectUrl = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
 export function element(tag, className = '', text = '') {

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0e131f">
+    <meta name="admin-api-base" content="/api/admin">
+    <title>Admin sign in · Smart Coach</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="/admin-assets/css/admin.css" rel="stylesheet">
+    <link href="/admin-assets/css/login.css" rel="stylesheet">
+</head>
+<body class="min-h-screen bg-background font-body-md text-on-surface antialiased" data-admin-login>
+    <main class="admin-login-page">
+        <section class="admin-login-card" aria-labelledby="admin-login-title">
+            <a class="admin-login-brand" href="/" aria-label="Smart Coach home">
+                <img src="/admin-assets/images/Brand_logo.png" alt="" class="admin-login-logo">
+                <span>Smart Coach <span>ADMIN</span></span>
+            </a>
+            <p class="admin-eyebrow">Administrator workspace</p>
+            <h1 id="admin-login-title" class="admin-page-heading">Welcome back</h1>
+            <p class="admin-page-description">Sign in with your administrator account to continue.</p>
+
+            <form class="admin-login-form" method="post" action="/admin/login" data-admin-login-form>
+                <p class="admin-login-error" data-login-error role="alert" hidden></p>
+                <label class="admin-form-field">
+                    <span class="admin-form-label">Email address</span>
+                    <input class="form-control" type="email" name="email" autocomplete="username" inputmode="email" required>
+                </label>
+                <label class="admin-form-field">
+                    <span class="admin-form-label">Password</span>
+                    <input class="form-control" type="password" name="password" autocomplete="current-password" required>
+                </label>
+                <button class="admin-button admin-button--primary admin-login-submit" type="submit" data-login-submit>
+                    <span data-login-label>Sign in</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                </button>
+                <p class="admin-login-status" data-login-status role="status" aria-live="polite"></p>
+            </form>
+            <a class="admin-login-back" href="/">Return to Smart Coach</a>
+        </section>
+    </main>
+    <script type="module" src="/admin-assets/js/login.js"></script>
+</body>
+</html>

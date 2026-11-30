@@ -1,5 +1,5 @@
 import { initializeShell, mountSharedLayout } from './shared/shell.js';
-import { showGlobalMessage } from './shared/api.js';
+import { api, apiMessage, getAdminToken, redirectToAdminLogin, responseData, showGlobalMessage } from './shared/api.js';
 
 const pageModules = {
     dashboard: () => import('./pages/dashboard.js').then((module) => module.initializeDashboardPage),
@@ -19,8 +19,25 @@ const pageModules = {
 };
 
 async function startAdminPage() {
+    if (!getAdminToken()) {
+        redirectToAdminLogin();
+        return;
+    }
+
+    let admin;
+    try {
+        admin = responseData(await api('me'));
+    } catch (error) {
+        if (!error?.response) {
+            await mountSharedLayout();
+            initializeShell();
+            showGlobalMessage(apiMessage(error));
+        }
+        return;
+    }
+
     await mountSharedLayout();
-    initializeShell();
+    initializeShell(admin);
     const loadPage = pageModules[document.body.dataset.adminPage];
     if (!loadPage) return;
     try {

@@ -25,6 +25,8 @@ php artisan serve
 npm run dev
 ```
 
+Open `http://localhost:8000/admin/login` to sign in to the admin frontend.
+
 To build production assets:
 
 ```bash
@@ -40,7 +42,7 @@ After running migrations, `php artisan db:seed` adds 100 repeatable demo learner
 
 ## Pages
 
-Public pages are defined in `backend/routes/web.php` and rendered from `backend/resources/views/pages` with the shared `layouts/app.blade.php` layout. The admin area uses `layouts/admin.blade.php` and includes a page for every sidebar item.
+Public pages are defined in `backend/routes/web.php` and rendered from `backend/resources/views/pages` with the shared `layouts/app.blade.php` layout. The standalone admin frontend lives in `admin frontend/` and is served by Laravel from `/admin`.
 
 | Page | Route |
 | --- | --- |
@@ -55,8 +57,8 @@ Public pages are defined in `backend/routes/web.php` and rendered from `backend/
 | AI evaluation result | `/ai-evaluation/{submission}` |
 | Peer evaluations | `/peer-evaluations` |
 | Profile | `/profile` |
-| Admin dashboard | `/admin` |
-| Admin sections | `/admin/users`, `/admin/challenges`, `/admin/evaluations`, `/admin/appointments`, `/admin/reports`, `/admin/settings` |
+| Admin sign in | `/admin/login` |
+| Admin dashboard and sections | `/admin/dashboard.html`, `/admin/users.html`, `/admin/challenges.html`, `/admin/evaluations.html`, `/admin/appointments.html`, `/admin/reports.html`, `/admin/settings.html` |
 
 The original static HTML files remain in `frontend/` as design references. Shared image assets are served from `backend/public/images`.
 
@@ -70,7 +72,7 @@ Evaluation appointment times use `APP_TIMEZONE`, which defaults to `Asia/Amman` 
 
 ## Admin API
 
-Admin data endpoints are served under `/api/admin` and require a Sanctum token with the `admin` ability belonging to an administrator account. Create a token with `POST /api/admin/login` using JSON such as:
+Admin data endpoints are served under `/api/admin` and require a Sanctum token with the `admin` ability belonging to an administrator account. The admin sign-in page calls `POST /api/admin/login`, keeps the returned token for the current browser tab, and sends it as a Bearer token to the protected API. Admin pages check `/api/admin/me` before loading and return to `/admin/login` when the token is missing or rejected. To create an admin account, seed the database with `php artisan db:seed` or configure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_NAME` for `AdminUserSeeder`.
 
 ```json
 {
@@ -80,6 +82,6 @@ Admin data endpoints are served under `/api/admin` and require a Sanctum token w
 }
 ```
 
-Send the returned token as `Authorization: Bearer <token>` and include `Accept: application/json`. The API includes `/me`, `/dashboard`, and list, detail, create, update, and delete endpoints for `/users`, `/challenges`, `/appointments`, and `/shop-items`; it also exposes read-only `/evaluations`, `/reports`, and `/settings` endpoints. `/evaluations` returns paginated challenge submissions with their AI and peer review details. `POST /api/admin/logout` revokes the current token or ends the current admin session. The existing `/admin` URLs render the Blade admin pages; the dashboard reads its summary from this protected API with Axios, and admin data forms submit through the API using the signed-in admin session.
+Send the returned token as `Authorization: Bearer <token>` and include `Accept: application/json`. The API includes `/me`, `/dashboard`, and list, detail, create, update, and delete endpoints for `/users`, `/challenges`, `/appointments`, and `/shop-items`; it also exposes `/challenges/generate`, read-only `/evaluations`, `/reports`, and `/settings`, and a CSV `/reports/export` endpoint. `/evaluations` returns paginated challenge submissions with their AI and peer review details. `POST /api/admin/logout` revokes the current token.
 
 Run `php artisan migrate` from `backend/` after installing dependencies to create the Sanctum personal access token table along with the application's other tables.

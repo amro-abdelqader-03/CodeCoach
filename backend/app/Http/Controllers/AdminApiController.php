@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminApiController extends Controller
 {
@@ -250,6 +251,41 @@ class AdminApiController extends Controller
         $validated = $request->validate(['range' => ['sometimes', 'in:7,30,365']]);
 
         return response()->json(['data' => $reports->generate((int) ($validated['range'] ?? 30))]);
+    }
+
+    public function exportReports(Request $request, AdminReportService $reports): StreamedResponse
+    {
+        $validated = $request->validate(['range' => ['sometimes', 'in:7,30,365']]);
+        $report = $reports->generate((int) ($validated['range'] ?? 30));
+
+        return response()->streamDownload(static function () use ($report): void {
+            $stream = fopen('php://output', 'wb');
+            fputcsv($stream, ['Section', 'Label', 'Value']);
+            fputcsv($stream, ['Report', 'Range', $report['range_label']]);
+            fputcsv($stream, ['Report', 'Start date', $report['start_date']]);
+
+            foreach ($report['metrics'] as $metric => $value) {
+                fputcsv($stream, ['Metric', str_replace('_', ' ', $metric), $value]);
+            }
+            foreach ($report['user_growth'] as $bucket) {
+                fputcsv($stream, ['User growth', $bucket['label'], $bucket['count']]);
+            }
+            foreach ($report['challenge_difficulty'] as $difficulty) {
+                fputcsv($stream, ['Challenge difficulty', $difficulty['label'], $difficulty['count']]);
+            }
+            foreach ($report['appointment_statuses'] as $status) {
+                fputcsv($stream, ['Appointment status', $status['label'], $status['count']]);
+            }
+            foreach ($report['recent_reviews'] as $review) {
+                fputcsv($stream, [
+                    'Human evaluation',
+                    $review->challenge?->title ?? 'General evaluation',
+                    $review->human_score,
+                ]);
+            }
+
+            fclose($stream);
+        }, 'smart-coach-report-'.$report['range'].'-days.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function settings(): JsonResponse

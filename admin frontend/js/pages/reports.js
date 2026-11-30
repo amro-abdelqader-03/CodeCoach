@@ -1,4 +1,4 @@
-import { api, apiMessage, apiOrigin, badge, element, responseData, showGlobalMessage } from '../shared/api.js';
+import { api, apiMessage, badge, downloadApiFile, element, endpoint, responseData, showGlobalMessage } from '../shared/api.js';
 
 function renderReview(review) {
     const row = document.createElement('tr');
@@ -61,7 +61,7 @@ export async function initializeReportsPage() {
     const exportLink = document.querySelector('[data-report-export]');
     const update = async () => {
         const range = rangeSelect.value;
-        if (exportLink) exportLink.href = new URL(`/admin/reports/export?range=${encodeURIComponent(range)}`, apiOrigin).toString();
+        if (exportLink) exportLink.href = endpoint(`reports/export?range=${encodeURIComponent(range)}`);
         try {
             const response = await api(`reports?range=${encodeURIComponent(range)}`);
             const report = responseData(response);
@@ -87,6 +87,17 @@ export async function initializeReportsPage() {
             showGlobalMessage(apiMessage(error));
         }
     };
+    exportLink?.addEventListener('click', async (event) => {
+        event.preventDefault();
+        exportLink.setAttribute('aria-disabled', 'true');
+        try {
+            await downloadApiFile(`reports/export?range=${encodeURIComponent(rangeSelect.value)}`, 'smart-coach-report.csv');
+        } catch (error) {
+            showGlobalMessage(apiMessage(error));
+        } finally {
+            exportLink.removeAttribute('aria-disabled');
+        }
+    });
     document.querySelector('[data-report-update]')?.addEventListener('click', update);
     rangeSelect.addEventListener('change', update);
     await update();

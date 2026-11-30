@@ -1,4 +1,4 @@
-import { api, apiMessage, apiOrigin, showGlobalMessage } from './api.js';
+import { api, apiMessage, clearAdminToken, showGlobalMessage } from './api.js';
 
 export async function mountSharedLayout() {
     if (document.body.hasAttribute('data-admin-shell')) return;
@@ -11,7 +11,7 @@ export async function mountSharedLayout() {
     const pageTitle = document.title;
 
     try {
-        const shellUrl = new URL('../layout/admin.html', window.location.href);
+        const shellUrl = new URL('/admin-assets/layout/admin.html', window.location.origin);
         const response = await fetch(shellUrl, { credentials: 'same-origin' });
         if (!response.ok) throw new Error(`Unable to load the admin layout (${response.status}).`);
         const shellDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
@@ -29,7 +29,7 @@ export async function mountSharedLayout() {
     }
 }
 
-export function initializeShell() {
+export function initializeShell(admin = null) {
     const sidebar = document.getElementById('admin-sidebar');
     const backdrop = document.getElementById('admin-sidebar-backdrop');
     const menuToggle = document.getElementById('admin-menu-toggle');
@@ -75,12 +75,10 @@ export function initializeShell() {
         } catch (error) {
             if (error?.response?.status !== 401) showGlobalMessage(apiMessage(error));
         } finally {
-            window.location.assign(new URL('/admin/login', apiOrigin));
+            clearAdminToken();
+            window.location.assign('/admin/login');
         }
     });
 
-    api('me').then((result) => {
-        const name = result?.data?.name;
-        if (name) document.getElementById('admin-user-name').textContent = name;
-    }).catch(() => {});
+    if (admin?.name) document.getElementById('admin-user-name').textContent = admin.name;
 }
