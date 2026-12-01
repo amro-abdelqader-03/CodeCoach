@@ -5,7 +5,7 @@ const form = document.querySelector('[data-admin-login-form]');
 async function redirectIfAlreadySignedIn() {
     if (!getAdminToken()) return;
     try {
-        const admin = responseData(await api('me'));
+        const admin = await responseData(api('me', { method: 'GET' }));
         if (admin?.role === 'admin') {
             window.location.replace('/admin/dashboard.html');
             return;
@@ -38,8 +38,18 @@ form?.addEventListener('submit', async (event) => {
     label.textContent = 'Signing in…';
     clearAdminToken();
     try {
+        try {
+            await fetch(api('sanctum/csrf-cookie'), {
+                credentials: 'include',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+        } catch (error) {
+            setError(errorBox, apiMessage(error));
+            return;
+        }
         const result = await api('login', {
             method: 'POST',
+            credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password, device_name: 'smart-coach-admin-web' }),
         });

@@ -1,5 +1,5 @@
 const apiMeta = document.querySelector('meta[name="admin-api-base"]');
-export const apiBase = new URL(apiMeta?.content || '/api/admin', window.location.href);
+export const apiBase = new URL(apiMeta?.content || '/api/admin', 'http://127.0.0.1:8000');
 if (!apiBase.pathname.endsWith('/')) apiBase.pathname += '/';
 export const apiOrigin = apiBase.origin;
 export const pageQuery = new URLSearchParams(window.location.search);
@@ -76,7 +76,7 @@ export async function api(path, options = {}) {
     if (token && !isLoginRequest) headers.set('Authorization', `Bearer ${token}`);
     const xsrfToken = readCookie('XSRF-TOKEN');
     if (xsrfToken && !headers.has('X-XSRF-TOKEN')) headers.set('X-XSRF-TOKEN', xsrfToken);
-
+    console.log('API Request:', method, endpoint(path));
     const response = await fetch(endpoint(path), {
         method,
         credentials: 'include',
