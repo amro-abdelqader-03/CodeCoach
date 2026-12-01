@@ -38,15 +38,6 @@ form?.addEventListener('submit', async (event) => {
     label.textContent = 'Signing in…';
     clearAdminToken();
     try {
-        try {
-            await fetch(api('sanctum/csrf-cookie'), {
-                credentials: 'include',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            });
-        } catch (error) {
-            setError(errorBox, apiMessage(error));
-            return;
-        }
         const result = await api('login', {
             method: 'POST',
             credentials: 'include',

@@ -1,5 +1,8 @@
 const apiMeta = document.querySelector('meta[name="admin-api-base"]');
-export const apiBase = new URL(apiMeta?.content || '/api/admin', 'http://127.0.0.1:8000');
+const apiOriginFallback = window.location.port === '5500'
+    ? 'http://127.0.0.1:8000'
+    : window.location.origin;
+export const apiBase = new URL(apiMeta?.content || '/api/admin', apiOriginFallback);
 if (!apiBase.pathname.endsWith('/')) apiBase.pathname += '/';
 export const apiOrigin = apiBase.origin;
 export const pageQuery = new URLSearchParams(window.location.search);
@@ -19,7 +22,7 @@ export function clearAdminToken() {
 
 export function redirectToAdminLogin() {
     if (/\/admin\/login\/?$|\/login\.html$/i.test(window.location.pathname)) return;
-    window.location.replace('/admin/login');
+    window.location.replace('/login.html');
 }
 
 export const resourcePaths = {

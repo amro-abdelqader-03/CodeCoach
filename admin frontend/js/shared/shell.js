@@ -11,7 +11,7 @@ export async function mountSharedLayout() {
     const pageTitle = document.title;
 
     try {
-        const shellUrl = new URL('/admin-assets/layout/admin.html', window.location.origin);
+        const shellUrl = new URL('/layout/admin.html', window.location.origin);
         const response = await fetch(shellUrl, { credentials: 'same-origin' });
         if (!response.ok) throw new Error(`Unable to load the admin layout (${response.status}).`);
         const shellDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
@@ -76,7 +76,7 @@ export function initializeShell(admin = null) {
             if (error?.response?.status !== 401) showGlobalMessage(apiMessage(error));
         } finally {
             clearAdminToken();
-            window.location.assign('/admin/login');
+            window.location.assign('/login.html');
         }
     });
 
