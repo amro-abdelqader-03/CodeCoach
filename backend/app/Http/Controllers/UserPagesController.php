@@ -16,14 +16,16 @@ class UserPagesController extends Controller
     public function profile(Request $request)
     {
         $member = $request->user();
+        $member->setAttribute('available_evaluation_points', $member->available_evaluation_points);
 
-        return view('pages.profile', [
+        $data = [
             'member' => $member,
             'challengeCount' => $member->challenges()->count(),
             'publishedChallengeCount' => $member->challenges()->where('status', 'published')->count(),
             'reviewsGiven' => Appointment::where('evaluator_id', $member->id)->where('status', 'completed')->count(),
             'reviewsReceived' => Appointment::where('user_id', $member->id)->where('status', 'completed')->count(),
-        ]);
+        ];
+        return response()->json($data);
     }
 
     public function progress(Request $request)
@@ -45,7 +47,7 @@ class UserPagesController extends Controller
             ->get()
             ->count();
 
-        return view('pages.gamification', [
+        $data = [
             'member' => $member,
             'completedTasks' => (clone $submissions)->whereNotNull('task_completed_at')->distinct('challenge_task_id')->count('challenge_task_id'),
             'aiPasses' => (clone $submissions)->where('ai_score', '>=', 80)->distinct('challenge_task_id')->count('challenge_task_id'),
@@ -59,15 +61,17 @@ class UserPagesController extends Controller
                 ->latest('completed_at')
                 ->take(5)
                 ->get(),
-        ]);
+        ];
+        return response()->json($data);
     }
 
     public function shop(Request $request)
     {
-        return view('pages.shop', [
+        $data = [
             'member' => $request->user(),
             'items' => ShopItem::where('is_active', true)->latest()->paginate(12),
-        ]);
+        ];
+        return response()->json($data);
     }
 
     public function challenges(Request $request)
@@ -97,10 +101,11 @@ class UserPagesController extends Controller
             ])->latest()->get()
             : collect();
 
-        return view('pages.challenges', [
+        $data = [
             'challenges' => $published,
             'myChallenges' => $myChallenges,
-        ]);
+        ];
+        return response()->json($data);
     }
 
     public function challenge(Request $request, Challenge $challenge)
@@ -137,7 +142,8 @@ class UserPagesController extends Controller
                 ->count()
             : 0;
 
-        return view('pages.challenge_details', compact('challenge', 'isOwner', 'taskProgress', 'allTasksComplete', 'passingHumanEvaluations'));
+        $data = compact('challenge', 'isOwner', 'taskProgress', 'allTasksComplete', 'passingHumanEvaluations');
+        return response()->json($data);
     }
 
     public function publishChallenge(Request $request, Challenge $challenge)
@@ -176,7 +182,7 @@ class UserPagesController extends Controller
             $challenge->update(['status' => 'published']);
         });
 
-        return redirect()->route('challenges.show', $challenge)->with('success', 'Your challenge is now published.');
+        return response()->json(['message' => 'Your challenge is now published.', 'challenge' => $challenge->fresh()]);
     }
 
     public function storeChallenge(Request $request, OllamaChallengeService $covers)
@@ -220,6 +226,6 @@ class UserPagesController extends Controller
             return $challenge;
         });
 
-        return redirect()->route('challenges.show', $challenge)->with('success', 'Your draft challenge is ready. Complete all tasks and pass three human evaluations to publish it.');
+        return response()->json(['challenge' => $challenge->load('tasks'), 'message' => 'Your draft challenge is ready. Complete all tasks and pass three human evaluations to publish it.'], 201);
     }
 }

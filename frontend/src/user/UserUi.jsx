@@ -1,0 +1,49 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { apiMessage, storageUrl, userApi } from "../shared/api.js";
+
+export function useRequest(path) {
+  const [state, setState] = useState({
+    data: null,
+    loading: true,
+    error: ''
+  });
+  useEffect(() => {
+    let live = true;
+    userApi(path).then(data => live && setState({
+      data,
+      loading: false,
+      error: ''
+    })).catch(error => live && setState({
+      data: null,
+      loading: false,
+      error: apiMessage(error)
+    }));
+    return () => {
+      live = false;
+    };
+  }, [path]);
+  return state;
+}
+
+export function Alert({
+  children,
+  good = false
+}) {
+  return children ? <p className={`user-alert${good ? ' user-alert--good' : ''}`} role={good ? 'status' : 'alert'}>{children}</p> : null;
+}
+
+export function Heading({
+  eyebrow,
+  title,
+  copy,
+  action
+}) {
+  return <header className="user-page-heading"><div><p className="user-eyebrow">{eyebrow}</p><h1>{title}</h1>{copy && <p>{copy}</p>}</div>{action}</header>;
+}
+
+export function ChallengeCard({
+  challenge
+}) {
+  return <article className="user-challenge-card"><Link to={`/challenges/${challenge.id}`} className="user-challenge-image">{challenge.image && <img src={storageUrl(challenge.image)} alt="" />}<span>{challenge.difficulty}</span></Link><div className="user-challenge-card__body"><p className="user-eyebrow">{challenge.user?.name || 'Smart Coach'} · {challenge.tasks?.length || 0} tasks</p><h3><Link to={`/challenges/${challenge.id}`}>{challenge.title}</Link></h3><p>{challenge.description}</p><Link className="user-inline-link" to={`/challenges/${challenge.id}`}>Explore challenge →</Link></div></article>;
+}

@@ -3,6 +3,11 @@
 use App\Http\Controllers\AdminApiController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\ChallengeGenerationController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\UserPagesController;
+use App\Http\Controllers\AiCoachController;
+use App\Http\Controllers\ChallengeSubmissionController;
+use App\Http\Controllers\PeerEvaluationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('api.admin.')->group(function (): void {
@@ -50,5 +55,38 @@ Route::prefix('admin')->name('api.admin.')->group(function (): void {
         Route::get('/reports', [AdminApiController::class, 'reports'])->name('reports.index');
         Route::get('/reports/export', [AdminApiController::class, 'exportReports'])->name('reports.export');
         Route::get('/settings', [AdminApiController::class, 'settings'])->name('settings.index');
+    });
+});
+
+Route::prefix('user')->group(function (): void {
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+    Route::get('/challenges', [UserPagesController::class, 'challenges']);
+    Route::get('/challenges/{challenge}', [UserPagesController::class, 'challenge']);
+
+    Route::middleware(['auth:sanctum', 'role:user'])->group(function (): void {
+        Route::get('/me', function (\Illuminate\Http\Request $request) {
+            $user = $request->user();
+            $user->setAttribute('available_evaluation_points', $user->available_evaluation_points);
+
+            return response()->json(['user' => $user]);
+        });
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/profile', [UserPagesController::class, 'profile']);
+        Route::get('/progress', [UserPagesController::class, 'progress']);
+        Route::get('/shop', [UserPagesController::class, 'shop']);
+        Route::post('/challenges/generate', ChallengeGenerationController::class)->middleware('throttle:5,1');
+        Route::post('/challenges', [UserPagesController::class, 'storeChallenge']);
+        Route::post('/challenges/{challenge}/publish', [UserPagesController::class, 'publishChallenge']);
+        Route::post('/challenges/{challenge}/tasks/{task}/submissions', [ChallengeSubmissionController::class, 'store'])->middleware('throttle:5,1');
+        Route::post('/submissions/{submission}/evaluate', [ChallengeSubmissionController::class, 'evaluate'])->middleware('throttle:5,1');
+        Route::get('/submissions/{submission}', [ChallengeSubmissionController::class, 'show']);
+        Route::post('/coach/chat', AiCoachController::class)->middleware('throttle:20,1');
+        Route::get('/peer-evaluations', [PeerEvaluationController::class, 'index']);
+        Route::post('/peer-evaluations/slots', [PeerEvaluationController::class, 'storeSlot']);
+        Route::delete('/peer-evaluations/slots/{slot}', [PeerEvaluationController::class, 'destroySlot']);
+        Route::post('/peer-evaluations/slots/{slot}/book', [PeerEvaluationController::class, 'book']);
+        Route::post('/peer-evaluations/appointments/{appointment}/cancel', [PeerEvaluationController::class, 'cancel']);
+        Route::post('/peer-evaluations/appointments/{appointment}/complete', [PeerEvaluationController::class, 'complete']);
     });
 });

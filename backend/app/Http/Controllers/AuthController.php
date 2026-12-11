@@ -1,15 +1,53 @@
 <?php
+
 namespace App\Http\Controllers;
+
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+
 class AuthController extends Controller
 {
-    public function loginForm(){if(auth()->check() && auth()->user()->role==='admin')return redirect()->route('admin.dashboard');return view('auth.login');}
-    public function adminLoginForm(){if(auth()->check() && auth()->user()->role==='admin')return redirect()->route('admin.dashboard');return view('auth.admin-login');}
-    public function registerForm(){return view('auth.register');}
-    public function login(Request $r){$data=$r->validate(['email'=>'required|email','password'=>'required']); if(!Auth::attempt($data+['role'=>'user'],$r->boolean('remember'))) return back()->withErrors(['email'=>'The provided email or password is incorrect.'])->onlyInput('email'); $r->session()->regenerate(); return redirect()->intended(route('profile'));}
-    public function adminLogin(Request $r){$data=$r->validate(['email'=>'required|email','password'=>'required']); if(!Auth::attempt($data+['role'=>'admin'],$r->boolean('remember'))) return back()->withErrors(['email'=>'The provided admin email or password is incorrect.'])->onlyInput('email'); $r->session()->regenerate(); return redirect()->intended(route('admin.dashboard'));}
-    public function register(Request $r){$d=$r->validate(['name'=>'required|string|max:255','email'=>'required|email|unique:users,email','password'=>'required|string|min:8|confirmed']); $user=User::create($d+['role'=>'user']); Auth::login($user); $r->session()->regenerate(); return redirect()->route('profile');}
-    public function logout(Request $r){$route=$r->user()?->role==='admin'?'admin.login':'login';Auth::logout();$r->session()->invalidate();$r->session()->regenerateToken();return redirect()->route($route);}
+    public function login(Request $request): JsonResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (! Auth::attempt($credentials + ['role' => 'user'], $request->boolean('remember'))) {
+            return response()->json(['message' => 'The provided email or password is incorrect.'], 422);
+        }
+
+        $request->session()->regenerate();
+        $user = $request->user();
+        $user->setAttribute('available_evaluation_points', $user->available_evaluation_points);
+
+        return response()->json(['user' => $user]);
+    }
+
+    public function register(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+        $user = User::create($data + ['role' => 'user']);
+        Auth::login($user);
+        $request->session()->regenerate();
+        $user->setAttribute('available_evaluation_points', $user->available_evaluation_points);
+
+        return response()->json(['user' => $user], 201);
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return response()->json(['message' => 'Signed out.']);
+    }
 }

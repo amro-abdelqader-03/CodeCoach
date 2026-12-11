@@ -98,7 +98,7 @@ class PeerEvaluationController extends Controller
             ->orderBy('start_date')
             ->get();
 
-        $appointmentsToEvaluate->each(function (Appointment $appointment): void {
+        $appointmentsToEvaluate->each(function ($appointment): void {
             if ($appointment->challenge_id) {
                 $submissions = ChallengeSubmission::with('task')
                     ->where('challenge_id', $appointment->challenge_id)
@@ -117,7 +117,7 @@ class PeerEvaluationController extends Controller
             $appointment->setAttribute('review_submissions', $submissions);
         });
 
-        return view('pages.peer_evaluations', [
+        $data = [
             'member' => $user,
             'eligibleChallenges' => $eligibleChallenges,
             'humanCriteria' => Appointment::humanEvaluationCriteria(),
@@ -137,7 +137,8 @@ class PeerEvaluationController extends Controller
                 ->where('user_id', $userId)
                 ->latest('start_date')
                 ->get(),
-        ]);
+        ];
+        return response()->json($data);
     }
 
     public function storeSlot(Request $request)
@@ -190,7 +191,7 @@ class PeerEvaluationController extends Controller
             ]);
         });
 
-        return redirect()->route('peer-evaluations.index')->with('success', 'Your evaluation slot is open for 15-minute bookings.');
+        return response()->json(['message' => 'Your evaluation slot is open for 15-minute bookings.']);
     }
 
     public function destroySlot(Request $request, EvaluationSlot $slot)
@@ -200,7 +201,7 @@ class PeerEvaluationController extends Controller
 
         $slot->delete();
 
-        return redirect()->route('peer-evaluations.index')->with('success', 'Your remaining open slot time was removed.');
+        return response()->json(['message' => 'Your remaining open slot time was removed.']);
     }
 
     public function book(Request $request, EvaluationSlot $slot)
@@ -212,7 +213,8 @@ class PeerEvaluationController extends Controller
         $appointmentStart = Carbon::parse($data['appointment_start']);
         $appointmentEnd = $appointmentStart->copy()->addMinutes(self::APPOINTMENT_MINUTES);
 
-        DB::transaction(function () use ($request, $slot, $data, $appointmentStart, $appointmentEnd): void {
+        $appointment = null;
+        DB::transaction(function () use ($request, $slot, $data, $appointmentStart, $appointmentEnd, &$appointment): void {
             $slot = EvaluationSlot::whereKey($slot->id)->lockForUpdate()->firstOrFail();
             abort_unless($slot->status === 'open' && $slot->end_date->isFuture(), 409, 'This evaluation slot is no longer available.');
             abort_if((int) $slot->evaluator_id === (int) $request->user()->id, 403, 'You cannot book your own evaluation slot.');
@@ -312,7 +314,7 @@ class PeerEvaluationController extends Controller
             $evaluator->reserved_evaluation_points++;
             $evaluator->save();
 
-            Appointment::create([
+            $appointment = Appointment::create([
                 'start_date' => $appointmentStart,
                 'end_date' => $appointmentEnd,
                 'evaluator_id' => $slot->evaluator_id,
@@ -326,7 +328,7 @@ class PeerEvaluationController extends Controller
             $this->refreshSlotStatus($slot);
         });
 
-        return redirect()->route('peer-evaluations.index')->with('success', 'Your 15-minute human evaluation is booked.');
+        return response()->json(['appointment' => $appointment->fresh(), 'message' => 'Your 15-minute human evaluation is booked.'], 201);
     }
 
     public function cancel(Request $request, Appointment $appointment)
@@ -382,7 +384,7 @@ class PeerEvaluationController extends Controller
             }
         });
 
-        return redirect()->route('peer-evaluations.index')->with('success', 'The appointment was cancelled.');
+        return response()->json(['message' => 'The appointment was cancelled.']);
     }
 
     public function complete(Request $request, Appointment $appointment)
@@ -468,7 +470,7 @@ class PeerEvaluationController extends Controller
             $learner->save();
         });
 
-        return redirect()->route('peer-evaluations.index')->with('success', 'Your challenge-wide evaluation was saved.');
+        return response()->json(['message' => 'Your challenge-wide evaluation was saved.']);
     }
 
     private function availableStartTimes(EvaluationSlot $slot, ?int $learnerId = null)

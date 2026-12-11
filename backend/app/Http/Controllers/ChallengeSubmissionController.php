@@ -121,7 +121,7 @@ class ChallengeSubmissionController extends Controller
         abort_unless($submission->challenge_task_id && $submission->submission_file_content !== null, 404);
 
         if ($submission->status !== 'ai_failed') {
-            return redirect()->route('ai-evaluation.result', $submission);
+            return response()->json(['submission' => $submission->load(['challenge', 'task'])]);
         }
 
         return $this->runEvaluation($submission, $evaluator);
@@ -137,11 +137,12 @@ class ChallengeSubmissionController extends Controller
             ->latest('id')
             ->get();
 
-        return view('pages.ai_evaluation', [
+        $data = [
             'submission' => $submission,
             'challengeAppointments' => $challengeAppointments,
             'humanCriteria' => Appointment::humanEvaluationCriteria(),
-        ]);
+        ];
+        return response()->json($data);
     }
 
     private function runEvaluation(ChallengeSubmission $submission, OllamaCodeEvaluationService $evaluator)
@@ -184,11 +185,9 @@ class ChallengeSubmissionController extends Controller
         } catch (RuntimeException $exception) {
             $submission->update(['status' => 'ai_failed']);
 
-            return redirect()
-                ->route('ai-evaluation.result', $submission)
-                ->with('evaluation_error', $exception->getMessage());
+            return response()->json(['message' => $exception->getMessage(), 'submission' => $submission->fresh()], 503);
         }
 
-        return redirect()->route('ai-evaluation.result', $submission);
+        return response()->json(['submission' => $submission->fresh(['challenge', 'task']), 'message' => 'The submission was evaluated.']);
     }
 }
