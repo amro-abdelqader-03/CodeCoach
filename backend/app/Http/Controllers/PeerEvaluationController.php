@@ -7,6 +7,9 @@ use App\Models\Challenge;
 use App\Models\ChallengeSubmission;
 use App\Models\EvaluationSlot;
 use App\Models\User;
+use App\Notifications\SmartCoachNotification;
+use App\Services\PeerEvaluationNotificationService;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -56,10 +59,12 @@ class PeerEvaluationController extends Controller
             ->get()
             ->pluck('passing_count', 'challenge_id');
 
-        $eligibleChallenges = Challenge::with('tasks')
+        /** @var EloquentCollection<int, Challenge> $challenges */
+        $challenges = Challenge::with('tasks')
             ->whereHas('tasks')
             ->latest()
-            ->get()
+            ->get();
+        $eligibleChallenges = $challenges
             ->filter(function (Challenge $challenge) use ($completedTaskSubmissions, $bookedChallengeIds, $passingEvaluationCounts): bool {
                 if (in_array($challenge->id, $bookedChallengeIds) || (int) $passingEvaluationCounts->get($challenge->id, 0) >= self::PASSING_EVALUATIONS_REQUIRED) {
                     return false;
@@ -76,6 +81,7 @@ class PeerEvaluationController extends Controller
             })
             ->values();
 
+        /** @var EloquentCollection<int, EvaluationSlot> $openSlots */
         $openSlots = EvaluationSlot::with('evaluator')
             ->where('status', 'open')
             ->where('end_date', '>', now())
@@ -87,6 +93,7 @@ class PeerEvaluationController extends Controller
         });
         $openSlots = $openSlots->filter(fn (EvaluationSlot $slot): bool => $slot->available_start_times->isNotEmpty())->values();
 
+        /** @var EloquentCollection<int, Appointment> $appointmentsToEvaluate */
         $appointmentsToEvaluate = Appointment::with([
             'user',
             'challenge.tasks',
@@ -99,6 +106,7 @@ class PeerEvaluationController extends Controller
             ->get();
 
         $appointmentsToEvaluate->each(function ($appointment): void {
+            /** @var Appointment $appointment */
             if ($appointment->challenge_id) {
                 $submissions = ChallengeSubmission::with('task')
                     ->where('challenge_id', $appointment->challenge_id)
@@ -116,6 +124,15 @@ class PeerEvaluationController extends Controller
 
             $appointment->setAttribute('review_submissions', $submissions);
         });
+
+        app(PeerEvaluationNotificationService::class)->notifyStarted();
+        $hideMeetingUnlessActive = function ($appointment): void {
+            if ($appointment->status !== 'booked' || $appointment->start_date->isFuture() || $appointment->end_date->isPast()) {
+                $appointment->setAttribute('google_meet_link', null);
+            }
+            $appointment->makeVisible('google_meet_link');
+        };
+        $appointmentsToEvaluate->each($hideMeetingUnlessActive);
 
         $data = [
             'member' => $user,
@@ -136,7 +153,7 @@ class PeerEvaluationController extends Controller
             ])
                 ->where('user_id', $userId)
                 ->latest('start_date')
-                ->get(),
+                ->get()->each($hideMeetingUnlessActive),
         ];
         return response()->json($data);
     }
@@ -146,6 +163,7 @@ class PeerEvaluationController extends Controller
         $data = $request->validate([
             'start_date' => ['required', 'date', 'after:now'],
             'end_date' => ['required', 'date', 'after:start_date'],
+            'google_meet_link' => ['nullable', 'url', 'regex:#^https://meet\\.google\\.com/[a-z0-9-]+#i'],
         ]);
         $start = Carbon::parse($data['start_date']);
         $end = Carbon::parse($data['end_date']);
@@ -164,7 +182,7 @@ class PeerEvaluationController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($request, $start, $end): void {
+        DB::transaction(function () use ($request, $start, $end, $data): void {
             $userId = $request->user()->id;
             $slotOverlap = EvaluationSlot::where('evaluator_id', $userId)
                 ->whereIn('status', ['open', 'booked'])
@@ -188,6 +206,7 @@ class PeerEvaluationController extends Controller
                 'start_date' => $start,
                 'end_date' => $end,
                 'status' => 'open',
+                'google_meet_link' => $data['google_meet_link'] ?? null,
             ]);
         });
 
@@ -277,6 +296,7 @@ class PeerEvaluationController extends Controller
             }
 
             $participantIds = [(int) $slot->evaluator_id, (int) $request->user()->id];
+            /** @var EloquentCollection<int, User> $participants */
             $participants = User::whereIn('id', $participantIds)
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -321,11 +341,15 @@ class PeerEvaluationController extends Controller
                 'user_id' => $learner->id,
                 'challenge_id' => $challenge->id,
                 'evaluation_slot_id' => $slot->id,
+                'google_meet_link' => $slot->google_meet_link,
                 'status' => 'booked',
                 'evaluation_point_status' => 'held',
             ]);
 
             $this->refreshSlotStatus($slot);
+            $learner->notify(new SmartCoachNotification('Human evaluation scheduled', 'Your human evaluation appointment has been booked.', 'evaluation_scheduled', $appointment->id, 'appointment'));
+            $evaluator->notify(new SmartCoachNotification('Human evaluation scheduled', 'A learner booked one of your evaluation slots.', 'evaluation_scheduled', $appointment->id, 'appointment'));
+            User::where('role', 'admin')->each(fn (User $admin) => $admin->notify(new SmartCoachNotification('Human evaluation scheduled', 'A human evaluation appointment was booked.', 'evaluation_scheduled', $appointment->id, 'appointment')));
         });
 
         return response()->json(['appointment' => $appointment->fresh(), 'message' => 'Your 15-minute human evaluation is booked.'], 201);
@@ -341,8 +365,9 @@ class PeerEvaluationController extends Controller
 
             abort_unless($isEvaluator || $isLearner, 404);
             abort_unless($appointment->status === 'booked', 409, 'Only booked appointments can be cancelled.');
-            abort_unless($appointment->canBeCancelledAt(now()), 409, 'Appointments can be cancelled up to 15 minutes before they start, or after the first 15 minutes.');
+            abort_unless($appointment->canBeCancelledAt(Carbon::now()), 409, 'Appointments can be cancelled up to 15 minutes before they start, or after the first 15 minutes.');
 
+            /** @var EloquentCollection<int, User> $participants */
             $participants = User::whereIn('id', [(int) $appointment->evaluator_id, (int) $appointment->user_id])
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -391,7 +416,7 @@ class PeerEvaluationController extends Controller
     {
         abort_unless((int) $appointment->evaluator_id === (int) $request->user()->id, 404);
         abort_unless($appointment->status === 'booked', 409, 'This evaluation cannot be completed.');
-        abort_unless($appointment->canOpenEvaluationSheetAt(now()), 409, 'The evaluation sheet opens when the appointment starts.');
+        abort_unless($appointment->canOpenEvaluationSheetAt(Carbon::now()), 409, 'The evaluation sheet opens when the appointment starts.');
 
         $data = $request->validate([
             'criteria' => ['sometimes', 'array'],
@@ -407,12 +432,13 @@ class PeerEvaluationController extends Controller
         DB::transaction(function () use ($appointment, $data, $criteria, $humanScore): void {
             $appointment = Appointment::whereKey($appointment->id)->lockForUpdate()->firstOrFail();
             abort_unless($appointment->status === 'booked', 409, 'This evaluation has already been completed or cancelled.');
-            abort_unless($appointment->canOpenEvaluationSheetAt(now()), 409, 'The evaluation sheet opens when the appointment starts.');
+            abort_unless($appointment->canOpenEvaluationSheetAt(Carbon::now()), 409, 'The evaluation sheet opens when the appointment starts.');
 
             if ($appointment->challenge_id) {
                 Challenge::whereKey($appointment->challenge_id)->lockForUpdate()->firstOrFail();
             }
 
+            /** @var EloquentCollection<int, User> $participants */
             $participants = User::whereIn('id', [(int) $appointment->evaluator_id, (int) $appointment->user_id])
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -438,6 +464,7 @@ class PeerEvaluationController extends Controller
                 'completed_at' => now(),
                 'evaluation_point_status' => $appointment->evaluation_point_status,
             ]);
+            $learner->notify(new SmartCoachNotification('Challenge evaluated', 'Your human evaluation is complete with a score of '.$humanScore.'/100.', 'challenge_evaluated', $appointment->id, 'appointment'));
             if ($slot = $appointment->slot) {
                 $this->refreshSlotStatus($slot);
             }
@@ -464,6 +491,7 @@ class PeerEvaluationController extends Controller
 
                 if ($humanScore >= self::PASSING_SCORE && $passingCount === self::PASSING_EVALUATIONS_REQUIRED) {
                     $learner->coins += self::PASSING_CHALLENGE_COIN_REWARD;
+                    $learner->notify(new SmartCoachNotification('Challenge reward received', 'You earned '.self::PASSING_CHALLENGE_COIN_REWARD.' coins for passing the required evaluations.', 'reward_received', $appointment->challenge_id, 'challenge'));
                 }
             }
 
@@ -493,9 +521,10 @@ class PeerEvaluationController extends Controller
 
         while ($cursor->copy()->addMinutes(self::APPOINTMENT_MINUTES)->lessThanOrEqualTo($slot->end_date)) {
             $candidateEnd = $cursor->copy()->addMinutes(self::APPOINTMENT_MINUTES);
-            $isBlockedByAppointment = $blockedAppointments->contains(fn (Appointment $appointment): bool =>
-                $appointment->start_date->lessThan($candidateEnd) && $appointment->end_date->greaterThan($cursor)
-            );
+            $isBlockedByAppointment = $blockedAppointments->contains(function ($appointment) use ($candidateEnd, $cursor): bool {
+                /** @var Appointment $appointment */
+                return $appointment->start_date->lessThan($candidateEnd) && $appointment->end_date->greaterThan($cursor);
+            });
             $isBlockedByLearnerSlot = $learnerId !== null && EvaluationSlot::where('evaluator_id', $learnerId)
                 ->whereIn('status', ['open', 'booked'])
                 ->where('start_date', '<', $candidateEnd)

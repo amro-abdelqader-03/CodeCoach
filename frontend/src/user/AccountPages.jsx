@@ -1,5 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { storageUrl } from "../shared/api.js";
+import { apiMessage, storageUrl, userApi } from "../shared/api.js";
 import { Alert, Heading, useRequest } from "./UserUi.jsx";
 
 export function ProfilePage() {
@@ -8,9 +9,11 @@ export function ProfilePage() {
     loading,
     error
   } = useRequest('profile');
+  const inventory = useRequest('inventory');
   if (loading) return <p className="user-content user-muted">Loading profile…</p>;
   const member = data?.member || {};
-  return <section className="user-content"><Heading eyebrow="Your account" title="My profile" copy="Your learning journey and contribution to the Smart Coach community." /><Alert>{error}</Alert><div className="user-profile"><div className="user-avatar user-avatar--large">{String(member.name || 'U').slice(0, 1).toUpperCase()}</div><div><h2>{member.name}</h2><p>{member.email}</p><p>{member.plan || 'free'} plan · Level {member.level} · {member.xp} XP</p></div></div><div className="user-stats"><Stat label="Coins" value={member.coins} /><Stat label="Evaluation points" value={`${member.available_evaluation_points ?? member.evaluation_points} available`} /><Stat label="Challenges created" value={data.challengeCount} /><Stat label="Published" value={data.publishedChallengeCount} /><Stat label="Reviews given" value={data.reviewsGiven} /><Stat label="Reviews received" value={data.reviewsReceived} /></div><p><Link className="user-inline-link" to="/progress">View learning progress →</Link></p></section>;
+  const stickers = (inventory.data?.items || []).filter(item => item.type === 'sticker' && item.pivot?.is_equipped);
+  return <section className="user-content"><Heading eyebrow="Your account" title="My profile" copy="Your learning journey and contribution to the Smart Coach community." /><Alert>{error || inventory.error}</Alert><div className="user-profile"><div className="user-avatar user-avatar--large">{String(member.name || 'U').slice(0, 1).toUpperCase()}</div><div><h2>{member.name}</h2><p>{member.email}</p><p>{member.plan || 'free'} plan · Level {member.level} · {member.xp} XP</p>{stickers.map(sticker => <img key={sticker.id} src={storageUrl(sticker.image)} alt={sticker.name} title={sticker.name} style={{ width: 48, height: 48, objectFit: 'contain' }} />)}</div></div><div className="user-stats"><Stat label="Coins" value={member.coins} /><Stat label="Evaluation points" value={`${member.available_evaluation_points ?? member.evaluation_points} available`} /><Stat label="Challenges created" value={data.challengeCount} /><Stat label="Published" value={data.publishedChallengeCount} /><Stat label="Reviews given" value={data.reviewsGiven} /><Stat label="Reviews received" value={data.reviewsReceived} /></div><p><Link className="user-inline-link" to="/progress">View learning progress →</Link></p></section>;
 }
 
 function Stat({
@@ -32,11 +35,31 @@ export function ProgressPage() {
 }
 
 export function ShopPage() {
-  const {
-    data,
-    loading,
-    error
-  } = useRequest('shop');
+  const [data, setData] = useState(null);
+  const [inventory, setInventory] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  async function reload() {
+    const [shop, owned] = await Promise.all([userApi('shop'), userApi('inventory')]);
+    setData(shop);
+    setInventory(owned.items || []);
+  }
+  useEffect(() => { reload().catch(e => setError(apiMessage(e))).finally(() => setLoading(false)); }, []);
+  async function action(item, method) {
+    setError(''); setMessage('');
+    try {
+      const result = await userApi(method === 'purchase' ? `shop-items/${item.id}/purchase` : `inventory/${item.id}/equip`, { method: 'POST' });
+      setMessage(result.message || 'Done.');
+      await reload();
+      if (method === 'equip') window.dispatchEvent(new Event('user:inventory-changed'));
+    } catch (e) { setError(apiMessage(e)); }
+  }
   const items = data?.items?.data || [];
-  return <section className="user-content"><Heading eyebrow="Spend your rewards" title="Rewards shop" copy="Explore items available for coins or XP." /><Alert>{error}</Alert>{loading ? <p className="user-muted">Loading rewards…</p> : <div className="user-challenge-grid">{items.map(item => <article className="user-challenge-card" key={item.id}><div className="user-challenge-image">{item.image && <img src={storageUrl(item.image)} alt={item.name} />}</div><div className="user-challenge-card__body"><p className="user-eyebrow">{item.type}</p><h3>{item.name}</h3><p>{item.price} {item.currency}</p></div></article>)}</div>}{!loading && !items.length && <p className="user-card">There are no rewards available right now.</p>}</section>;
+  const ownedIds = new Set(inventory.map(item => Number(item.id)));
+  return <section className="user-content"><Heading eyebrow="Spend your rewards" title="Rewards shop" copy="Explore items available for coins or XP." /><Alert>{error}</Alert><Alert good>{message}</Alert>{loading ? <p className="user-muted">Loading rewards…</p> : <div className="user-challenge-grid">{items.map(item => {
+    const owned = ownedIds.has(Number(item.id));
+    const equipped = Boolean(inventory.find(ownedItem => Number(ownedItem.id) === Number(item.id))?.pivot?.is_equipped);
+    return <article className="user-challenge-card" key={item.id}><div className="user-challenge-image">{item.image && <img src={storageUrl(item.image)} alt={item.name} />}</div><div className="user-challenge-card__body"><p className="user-eyebrow">{item.type}</p><h3>{item.name}</h3><p>{item.description || 'A reward for your Smart Coach journey.'}</p><p><strong>{item.price} {String(item.currency).toUpperCase()}</strong></p>{owned ? <><p>{equipped ? 'Equipped' : 'Owned'}</p>{!equipped && <button className="user-button user-button--soft" onClick={() => action(item, 'equip')}>Apply / equip</button>}</> : <button className="user-button" onClick={() => action(item, 'purchase')}>Purchase</button>}</div></article>;
+  })}</div>}{!loading && !items.length && <p className="user-card">There are no rewards available right now.</p>}<section className="user-card"><h2>Your collection</h2>{inventory.length ? inventory.map(item => <p className="user-list-row" key={item.id}><span>{item.name} · {item.type} {item.pivot?.is_equipped ? '· equipped' : ''}</span></p>) : <p className="user-muted">Items you purchase will appear here.</p>}</section></section>;
 }

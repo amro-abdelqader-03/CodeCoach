@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, apiMessage, clearAdminToken } from '../shared/api.js';
 import brandLogo from '../../images/Brand_logo.png';
@@ -45,8 +45,27 @@ export default function AdminLayout({ page, admin, message, setMessage, children
   const [menuOpen, setMenuOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [logoutBusy, setLogoutBusy] = useState(false);
-  const [notificationLabel, setNotificationLabel] = useState('Notifications');
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const active = activeNavigation[page] || page;
+
+  async function loadNotifications() {
+    try {
+      const result = await api('notifications');
+      setNotifications(result.notifications?.data || []);
+      setUnreadCount(Number(result.unread_count || 0));
+    } catch { /* Authentication errors are handled by the shared API client. */ }
+  }
+  useEffect(() => {
+    loadNotifications();
+    const timer = window.setInterval(loadNotifications, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+  async function markNotificationRead(id) {
+    await api(`notifications/${id}/read`, { method: 'PATCH' });
+    await loadNotifications();
+  }
 
   async function logout() {
     setLogoutBusy(true);
@@ -99,7 +118,7 @@ export default function AdminLayout({ page, admin, message, setMessage, children
           <div className="flex items-center gap-3">
             <label className="relative hidden lg:block"><Icon className="absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-outline">search</Icon><input id="admin-search" value={search} onChange={(event) => setSearch(event.target.value)} className="w-64 rounded-lg bg-surface-container-low py-2 pl-9 pr-3 text-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-secondary" type="search" placeholder="Search this page..." aria-label="Search this page" /></label>
             <span className="hidden items-center gap-2 rounded-full bg-surface-container-low px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-secondary xl:flex"><span className="h-2 w-2 animate-pulse rounded-full bg-secondary" />Core online</span>
-            <button id="admin-notifications" type="button" aria-label={notificationLabel} onClick={() => setNotificationLabel('No new notifications')} className="relative rounded-lg p-2 text-on-surface-variant hover:bg-surface-container"><Icon>notifications</Icon><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-error" /></button>
+            <div className="relative"><button id="admin-notifications" type="button" aria-label={`Notifications, ${unreadCount} unread`} onClick={() => setNotificationsOpen((open) => !open)} className="relative rounded-lg p-2 text-on-surface-variant hover:bg-surface-container"><Icon>notifications</Icon>{unreadCount > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-error px-1 text-center text-[10px] text-white">{unreadCount}</span>}</button>{notificationsOpen && <div className="absolute right-0 top-12 z-50 w-80 rounded-xl border border-white/10 bg-surface-container-lowest p-3 shadow-2xl"><div className="mb-2 flex items-center justify-between"><strong className="text-sm">Notifications</strong>{unreadCount > 0 && <button className="text-xs text-secondary" onClick={async () => { await api('notifications/read-all', { method: 'POST' }); loadNotifications(); }}>Mark all read</button>}</div>{notifications.length ? notifications.map((item) => <button key={item.id} onClick={() => markNotificationRead(item.id)} className={`block w-full rounded-lg p-2 text-left hover:bg-surface-container ${item.read_at ? 'opacity-60' : ''}`}><span className="block text-sm font-medium">{item.data?.title}</span><span className="mt-1 block text-xs text-on-surface-variant">{item.data?.message}</span></button>) : <p className="p-2 text-xs text-on-surface-variant">No notifications yet.</p>}</div>}</div>
             <div className="flex items-center gap-2 border-l border-outline-variant/30 pl-3"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-on-primary"><Icon className="text-[18px]">person</Icon></span><span id="admin-user-name" className="hidden max-w-32 truncate text-sm sm:block">{admin?.name || 'Admin'}</span></div>
           </div>
         </header>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiMessage, storageUrl, userApi } from "../shared/api.js";
 
-export function useRequest(path) {
+export function useRequest(path, pollMs = 0) {
   const [state, setState] = useState({
     data: null,
     loading: true,
@@ -10,19 +10,22 @@ export function useRequest(path) {
   });
   useEffect(() => {
     let live = true;
-    userApi(path).then(data => live && setState({
+    const load = () => userApi(path).then(data => live && setState({
       data,
       loading: false,
       error: ''
-    })).catch(error => live && setState({
-      data: null,
+    })).catch(error => live && setState(current => ({
+      ...current,
       loading: false,
       error: apiMessage(error)
-    }));
+    })));
+    load();
+    const timer = pollMs ? window.setInterval(load, pollMs) : null;
     return () => {
       live = false;
+      if (timer) window.clearInterval(timer);
     };
-  }, [path]);
+  }, [path, pollMs]);
   return state;
 }
 

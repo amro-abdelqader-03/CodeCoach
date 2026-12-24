@@ -8,6 +8,7 @@ use App\Http\Controllers\UserPagesController;
 use App\Http\Controllers\AiCoachController;
 use App\Http\Controllers\ChallengeSubmissionController;
 use App\Http\Controllers\PeerEvaluationController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('api.admin.')->group(function (): void {
@@ -55,6 +56,10 @@ Route::prefix('admin')->name('api.admin.')->group(function (): void {
         Route::get('/reports', [AdminApiController::class, 'reports'])->name('reports.index');
         Route::get('/reports/export', [AdminApiController::class, 'exportReports'])->name('reports.export');
         Route::get('/settings', [AdminApiController::class, 'settings'])->name('settings.index');
+        Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+        Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
+        Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
     });
 });
 
@@ -64,17 +69,23 @@ Route::prefix('user')->group(function (): void {
     Route::get('/challenges', [UserPagesController::class, 'challenges']);
     Route::get('/challenges/{challenge}', [UserPagesController::class, 'challenge']);
 
-    Route::middleware(['auth:sanctum', 'role:user'])->group(function (): void {
+    Route::middleware(['auth:user', 'role:user'])->group(function (): void {
         Route::get('/me', function (\Illuminate\Http\Request $request) {
-            $user = $request->user();
-            $user->setAttribute('available_evaluation_points', $user->available_evaluation_points);
-
+            $user = $request->user('user');
             return response()->json(['user' => $user]);
         });
         Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+        Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
+        Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
         Route::get('/profile', [UserPagesController::class, 'profile']);
         Route::get('/progress', [UserPagesController::class, 'progress']);
         Route::get('/shop', [UserPagesController::class, 'shop']);
+        Route::get('/shop-items/{item}', [UserPagesController::class, 'shopItem']);
+        Route::post('/shop-items/{item}/purchase', [UserPagesController::class, 'purchaseShopItem']);
+        Route::get('/inventory', [UserPagesController::class, 'inventory']);
+        Route::post('/inventory/{item}/equip', [UserPagesController::class, 'equipShopItem']);
         Route::post('/challenges/generate', ChallengeGenerationController::class)->middleware('throttle:5,1');
         Route::post('/challenges', [UserPagesController::class, 'storeChallenge']);
         Route::post('/challenges/{challenge}/publish', [UserPagesController::class, 'publishChallenge']);

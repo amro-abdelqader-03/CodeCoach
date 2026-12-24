@@ -1,5 +1,5 @@
 .user-shell{min-height:100vh;
-  background:#0b101a;
+  background:var(--user-background,#0b101a);
   color:#e7ebf5;
   font-family:Inter,system-ui,sans-serif}.user-header{position:sticky;
   top:0;
@@ -39,7 +39,7 @@
   padding:0 17px;
   border:0;
   border-radius:10px;
-  background:linear-gradient(110deg,#5f94ff,#43c3e8);
+  background:linear-gradient(110deg,var(--user-accent,#5f94ff),#43c3e8);
   color:#06111d;
   text-decoration:none;
   font-size:13px;

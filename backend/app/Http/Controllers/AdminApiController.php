@@ -7,6 +7,7 @@ use App\Models\Challenge;
 use App\Models\ChallengeSubmission;
 use App\Models\ShopItem;
 use App\Models\User;
+use App\Notifications\SmartCoachNotification;
 use App\Services\OllamaChallengeService;
 use App\Services\AdminReportService;
 use Carbon\Carbon;
@@ -111,8 +112,20 @@ class AdminApiController extends Controller
 
     public function updateChallenge(Request $request, Challenge $challenge, OllamaChallengeService $covers): JsonResponse
     {
+        $oldStatus = $challenge->status;
         $data = $request->validate($this->challengeRules(partial: true));
         $challenge = $this->persistChallenge($request, $data, $covers, $challenge);
+        if ($challenge->status !== $oldStatus && $challenge->user) {
+            $approved = $challenge->status === 'published';
+            $rejected = $challenge->status === 'archived';
+            $challenge->user->notify(new SmartCoachNotification(
+                $approved ? 'Challenge approved' : ($rejected ? 'Challenge rejected' : 'Challenge status updated'),
+                $approved ? "{$challenge->title} is now published." : ($rejected ? "{$challenge->title} was archived by an administrator." : "{$challenge->title} is now {$challenge->status}."),
+                $approved ? 'challenge_approved' : ($rejected ? 'challenge_rejected' : 'challenge_status'),
+                $challenge->id,
+                'challenge',
+            ));
+        }
 
         return response()->json(['data' => $challenge->load(['user', 'tasks'])]);
     }
@@ -389,6 +402,7 @@ class AdminApiController extends Controller
             'end_time' => ['required', 'date_format:H:i', 'regex:/^(?:[01]\d|2[0-3]):(?:00|30)$/'],
             'evaluator_id' => ['required', 'exists:users,id', 'different:user_id'],
             'user_id' => ['required', 'exists:users,id'],
+            'google_meet_link' => ['nullable', 'url', 'regex:#^https://meet\\.google\\.com/[a-z0-9-]+#i'],
         ]);
 
         $start = Carbon::parse($data['date'].' '.$data['start_time']);
@@ -422,6 +436,7 @@ class AdminApiController extends Controller
             'end_date' => $end,
             'evaluator_id' => $data['evaluator_id'],
             'user_id' => $data['user_id'],
+            'google_meet_link' => $data['google_meet_link'] ?? $appointment?->google_meet_link,
         ];
     }
 
@@ -431,7 +446,12 @@ class AdminApiController extends Controller
 
         return [
             'name' => [$required, 'string', 'max:255'],
-            'type' => [$required, Rule::in(['sticker', 'avatar'])],
+            'type' => [$required, Rule::in(['theme', 'sticker', 'avatar'])],
+            'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'theme_config' => ['sometimes', 'nullable', 'array'],
+            'theme_config.background' => ['sometimes', 'string', 'max:30'],
+            'theme_config.accent' => ['sometimes', 'string', 'max:30'],
+            'theme_config.surface' => ['sometimes', 'string', 'max:30'],
             'image' => $partial
                 ? ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096']
                 : ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],

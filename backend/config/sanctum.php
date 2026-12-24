@@ -37,7 +37,8 @@ return [
     |
     */
 
-    'guard' => ['web'],
+    // Admin APIs use bearer tokens only. User APIs use the dedicated user session guard.
+    'guard' => [],
 
     /*
     |--------------------------------------------------------------------------

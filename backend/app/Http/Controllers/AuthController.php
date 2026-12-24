@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Notifications\SmartCoachNotification;
 
 class AuthController extends Controller
 {
@@ -16,14 +17,12 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials + ['role' => 'user'], $request->boolean('remember'))) {
+        if (! Auth::guard('user')->attempt($credentials + ['role' => 'user'], $request->boolean('remember'))) {
             return response()->json(['message' => 'The provided email or password is incorrect.'], 422);
         }
 
         $request->session()->regenerate();
-        $user = $request->user();
-        $user->setAttribute('available_evaluation_points', $user->available_evaluation_points);
-
+        $user = $request->user('user');
         return response()->json(['user' => $user]);
     }
 
@@ -35,18 +34,19 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
         $user = User::create($data + ['role' => 'user']);
-        Auth::login($user);
+        Auth::guard('user')->login($user);
         $request->session()->regenerate();
-        $user->setAttribute('available_evaluation_points', $user->available_evaluation_points);
-
+        User::where('role', 'admin')->each(fn (User $admin) => $admin->notify(new SmartCoachNotification('New user registered', "{$user->name} joined Smart Coach.", 'user_registered', $user->id, 'user')));
         return response()->json(['user' => $user], 201);
     }
 
     public function logout(Request $request): JsonResponse
     {
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        Auth::guard('user')->logout();
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return response()->json(['message' => 'Signed out.']);
     }

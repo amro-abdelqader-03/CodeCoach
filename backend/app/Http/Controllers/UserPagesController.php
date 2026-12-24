@@ -6,6 +6,8 @@ use App\Models\Challenge;
 use App\Models\ChallengeSubmission;
 use App\Models\Appointment;
 use App\Models\ShopItem;
+use App\Models\User;
+use App\Notifications\SmartCoachNotification;
 use App\Services\OllamaChallengeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +18,6 @@ class UserPagesController extends Controller
     public function profile(Request $request)
     {
         $member = $request->user();
-        $member->setAttribute('available_evaluation_points', $member->available_evaluation_points);
-
         $data = [
             'member' => $member,
             'challengeCount' => $member->challenges()->count(),
@@ -67,11 +67,66 @@ class UserPagesController extends Controller
 
     public function shop(Request $request)
     {
+        $member = $request->user();
         $data = [
-            'member' => $request->user(),
-            'items' => ShopItem::where('is_active', true)->latest()->paginate(12),
+            'member' => $member,
+            'items' => ShopItem::where('is_active', true)->latest()->paginate(60),
+            'owned_item_ids' => $member->shopItems()->pluck('shop_items.id'),
+            'equipped_item_ids' => $member->shopItems()->wherePivot('is_equipped', true)->pluck('shop_items.id'),
         ];
         return response()->json($data);
+    }
+
+    public function shopItem(ShopItem $item)
+    {
+        abort_unless($item->is_active, 404);
+        return response()->json(['item' => $item]);
+    }
+
+    public function purchaseShopItem(Request $request, ShopItem $item)
+    {
+        $member = $request->user();
+        $result = DB::transaction(function () use ($member, $item): array {
+            $item = ShopItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
+            abort_unless($item->is_active, 404);
+            $buyer = $member->newQuery()->whereKey($member->id)->lockForUpdate()->firstOrFail();
+            if ($buyer->shopItems()->where('shop_item_id', $item->id)->exists()) {
+                throw ValidationException::withMessages(['item' => 'You already own this item.']);
+            }
+            $balanceField = $item->currency === 'xp' ? 'xp' : 'coins';
+            if ((int) $buyer->{$balanceField} < (int) $item->price) {
+                throw ValidationException::withMessages(['balance' => 'You do not have enough '.strtoupper($item->currency).'.']);
+            }
+            $buyer->decrement($balanceField, $item->price);
+            $buyer->shopItems()->attach($item->id);
+            $buyer->notify(new SmartCoachNotification('Shop purchase complete', "You purchased {$item->name}.", 'shop_purchase', $item->id, 'shop_item'));
+            return ['item' => $item, 'coins' => (int) $buyer->fresh()->coins, 'xp' => (int) $buyer->fresh()->xp];
+        });
+
+        return response()->json(['message' => 'Purchase successful.', ...$result], 201);
+    }
+
+    public function inventory(Request $request)
+    {
+        return response()->json(['items' => $request->user()->shopItems()->withPivot('is_equipped')->orderByPivot('created_at', 'desc')->get()]);
+    }
+
+    public function equipShopItem(Request $request, ShopItem $item)
+    {
+        $user = $request->user();
+        $owned = $user->shopItems()->where('shop_item_id', $item->id)->exists();
+        abort_unless($owned, 404, 'Purchase this item before equipping it.');
+        abort_unless(in_array($item->type, ['theme', 'sticker', 'avatar'], true), 422, 'This item type cannot be equipped.');
+        DB::transaction(function () use ($user, $item): void {
+            if ($item->type === 'theme') {
+                $equippedThemes = $user->shopItems()->where('type', 'theme')->wherePivot('is_equipped', true)->get();
+                foreach ($equippedThemes as $equippedTheme) {
+                    $user->shopItems()->updateExistingPivot($equippedTheme->id, ['is_equipped' => false]);
+                }
+            }
+            $user->shopItems()->updateExistingPivot($item->id, ['is_equipped' => true]);
+        });
+        return response()->json(['message' => $item->type === 'theme' ? 'Theme applied.' : 'Item equipped.', 'item' => $item, 'equipped_item_ids' => $user->shopItems()->wherePivot('is_equipped', true)->pluck('shop_items.id')]);
     }
 
     public function challenges(Request $request)
@@ -225,6 +280,8 @@ class UserPagesController extends Controller
 
             return $challenge;
         });
+
+        User::where('role', 'admin')->each(fn (User $admin) => $admin->notify(new SmartCoachNotification('New challenge submitted', "{$challenge->title} is awaiting review.", 'challenge_submitted', $challenge->id, 'challenge')));
 
         return response()->json(['challenge' => $challenge->load('tasks'), 'message' => 'Your draft challenge is ready. Complete all tasks and pass three human evaluations to publish it.'], 201);
     }

@@ -1,0 +1,113 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ShopItem;
+use App\Models\Appointment;
+use App\Models\User;
+use App\Notifications\SmartCoachNotification;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SmartCoachApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_user_session_and_admin_bearer_authentication_are_separate(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $token = $admin->createToken('test-admin', ['admin'])->plainTextToken;
+
+        $this->actingAs($user, 'user')->getJson('/api/admin/dashboard')->assertUnauthorized();
+        auth()->forgetGuards();
+        $this->withToken($token)->getJson('/api/user/profile')->assertUnauthorized();
+    }
+
+    public function test_user_can_login_navigate_to_protected_api_and_logout(): void
+    {
+        $user = User::factory()->create(['role' => 'user', 'password' => 'password']);
+
+        $this->withHeader('Origin', 'http://localhost:5173')
+            ->postJson('/api/user/login', ['email' => $user->email, 'password' => 'password'])->assertOk();
+        $this->getJson('/api/user/me')->assertOk()->assertJsonPath('user.id', $user->id);
+        $this->postJson('/api/user/logout')->assertOk();
+        $this->getJson('/api/user/me')->assertUnauthorized();
+    }
+
+    public function test_admin_login_issues_a_separate_token_and_logout_revokes_it(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'password' => 'password']);
+
+        $login = $this->postJson('/api/admin/login', [
+            'email' => $admin->email, 'password' => 'password', 'device_name' => 'feature-test',
+        ])->assertOk();
+        $token = $login->json('token');
+        $this->withToken($token)->getJson('/api/admin/me')->assertOk();
+        $this->withToken($token)->postJson('/api/admin/logout')->assertNoContent();
+        auth()->forgetGuards();
+        $this->withToken($token)->getJson('/api/admin/me')->assertUnauthorized();
+    }
+
+    public function test_shop_purchase_debits_the_database_currency_and_records_inventory(): void
+    {
+        $user = User::factory()->create(['role' => 'user', 'coins' => 80, 'xp' => 500]);
+        $item = ShopItem::create([
+            'name' => 'Night theme', 'type' => 'theme', 'image' => 'shop/night.png',
+            'currency' => 'coins', 'price' => 75, 'is_active' => true,
+        ]);
+
+        $this->actingAs($user, 'user')->postJson("/api/user/shop-items/{$item->id}/purchase", ['price' => 1, 'currency' => 'xp'])
+            ->assertCreated()->assertJsonPath('coins', 5)->assertJsonPath('xp', 500);
+        $this->assertDatabaseHas('user_shop_items', ['user_id' => $user->id, 'shop_item_id' => $item->id]);
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'coins' => 5, 'xp' => 500]);
+        $this->actingAs($user, 'user')->postJson("/api/user/shop-items/{$item->id}/purchase")->assertUnprocessable();
+
+        $xpItem = ShopItem::create([
+            'name' => 'Sticker', 'type' => 'sticker', 'image' => 'shop/sticker.png',
+            'currency' => 'xp', 'price' => 200, 'is_active' => true,
+        ]);
+        $this->postJson("/api/user/shop-items/{$xpItem->id}/purchase")->assertCreated()->assertJsonPath('coins', 5)->assertJsonPath('xp', 300);
+        $this->postJson("/api/user/shop-items/{$xpItem->id}/purchase")->assertUnprocessable();
+
+        $expensive = ShopItem::create([
+            'name' => 'Too expensive', 'type' => 'theme', 'image' => 'shop/expensive.png',
+            'currency' => 'xp', 'price' => 1000, 'is_active' => true,
+        ]);
+        $this->postJson("/api/user/shop-items/{$expensive->id}/purchase")->assertUnprocessable();
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'coins' => 5, 'xp' => 300]);
+    }
+
+    public function test_meeting_link_is_visible_only_to_participants_during_the_appointment(): void
+    {
+        $learner = User::factory()->create(['role' => 'user']);
+        $evaluator = User::factory()->create(['role' => 'user']);
+        $outsider = User::factory()->create(['role' => 'user']);
+        $appointment = Appointment::create([
+            'start_date' => now()->subMinute(), 'end_date' => now()->addMinutes(10),
+            'user_id' => $learner->id, 'evaluator_id' => $evaluator->id,
+            'status' => 'booked', 'google_meet_link' => 'https://meet.google.com/abc-defg-hij',
+        ]);
+
+        $this->actingAs($learner, 'user')->getJson('/api/user/peer-evaluations')->assertOk()
+            ->assertJsonPath('myAppointments.0.google_meet_link', $appointment->google_meet_link);
+        auth()->forgetGuards();
+        $this->actingAs($evaluator, 'user')->getJson('/api/user/peer-evaluations')->assertOk()
+            ->assertJsonPath('appointmentsToEvaluate.0.google_meet_link', $appointment->google_meet_link);
+        auth()->forgetGuards();
+        $this->actingAs($outsider, 'user')->getJson('/api/user/peer-evaluations')->assertOk()
+            ->assertJsonCount(0, 'myAppointments')->assertJsonCount(0, 'appointmentsToEvaluate');
+    }
+
+    public function test_notifications_are_scoped_to_the_authenticated_recipient(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $other = User::factory()->create(['role' => 'user']);
+        $user->notify(new SmartCoachNotification('Welcome', 'Your account is ready.', 'welcome'));
+        $other->notify(new SmartCoachNotification('Private', 'Another user notice.', 'private'));
+
+        $response = $this->actingAs($user, 'user')->getJson('/api/user/notifications')->assertOk();
+        $this->assertCount(1, $response->json('notifications.data'));
+        $this->assertSame('Welcome', $response->json('notifications.data.0.data.title'));
+    }
+}

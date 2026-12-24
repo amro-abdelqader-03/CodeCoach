@@ -6,10 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class Appointment extends Model
 {
+    protected $hidden = ['google_meet_link'];
+
     protected $fillable = [
         'start_date', 'end_date', 'evaluator_id', 'user_id', 'submission_id', 'challenge_id',
         'evaluation_slot_id', 'status', 'human_score', 'feedback', 'completed_at',
-        'human_criteria', 'evaluation_point_status', 'cancelled_by_id', 'cancelled_at',
+        'human_criteria', 'evaluation_point_status', 'cancelled_by_id', 'cancelled_at', 'google_meet_link', 'meeting_notified_at',
     ];
 
     protected function casts(): array
@@ -20,6 +22,7 @@ class Appointment extends Model
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'human_criteria' => 'array',
+            'meeting_notified_at' => 'datetime',
         ];
     }
 

@@ -48,6 +48,8 @@ class User extends Authenticatable
         'remember_token',
     ];
 
+    protected $appends = ['available_evaluation_points'];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -75,4 +77,5 @@ class User extends Authenticatable
     public function evaluations() { return $this->hasMany(Appointment::class, 'evaluator_id'); }
     public function submissions() { return $this->hasMany(ChallengeSubmission::class); }
     public function evaluationSlots() { return $this->hasMany(EvaluationSlot::class, 'evaluator_id'); }
+    public function shopItems() { return $this->belongsToMany(ShopItem::class, 'user_shop_items')->withPivot('is_equipped')->withTimestamps(); }
 }

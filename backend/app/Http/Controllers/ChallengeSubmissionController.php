@@ -7,6 +7,7 @@ use App\Models\ChallengeSubmission;
 use App\Models\ChallengeTask;
 use App\Models\Appointment;
 use App\Models\User;
+use App\Notifications\SmartCoachNotification;
 use App\Services\OllamaCodeEvaluationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -179,6 +180,7 @@ class ChallengeSubmissionController extends Controller
                         $user->xp += self::AI_PASS_XP_REWARD;
                         $user->save();
                         $submission->update(['ai_xp_awarded_at' => now()]);
+                        $user->notify(new SmartCoachNotification('XP reward received', 'You earned '.self::AI_PASS_XP_REWARD.' XP for passing an AI evaluation.', 'xp_reward', $submission->id, 'submission'));
                     }
                 }
             });
