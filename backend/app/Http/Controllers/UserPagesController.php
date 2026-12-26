@@ -10,8 +10,11 @@ use App\Models\User;
 use App\Notifications\SmartCoachNotification;
 use App\Services\OllamaChallengeService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class UserPagesController extends Controller
@@ -25,8 +28,120 @@ class UserPagesController extends Controller
             'publishedChallengeCount' => $member->challenges()->where('status', 'published')->count(),
             'reviewsGiven' => Appointment::where('evaluator_id', $member->id)->where('status', 'completed')->count(),
             'reviewsReceived' => Appointment::where('user_id', $member->id)->where('status', 'completed')->count(),
+            'activityCalendar' => $this->activityCalendar($member),
         ];
         return response()->json($data);
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $member = $request->user();
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($member->id)],
+            'profile_pic' => ['sometimes', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $previousPicture = $member->profile_pic;
+        $attributes = ['name' => $data['name'], 'email' => $data['email']];
+        if ($request->hasFile('profile_pic')) {
+            $attributes['profile_pic'] = $request->file('profile_pic')->store('profiles', 'public');
+        }
+
+        $member->fill($attributes)->save();
+        if (! empty($attributes['profile_pic']) && $previousPicture && str_starts_with($previousPicture, 'profiles/')) {
+            Storage::disk('public')->delete($previousPicture);
+        }
+
+        return response()->json([
+            'message' => 'Profile updated.',
+            'member' => $member->fresh(),
+        ]);
+    }
+
+    private function activityCalendar(User $member): array
+    {
+        $timezone = config('app.timezone', 'UTC');
+        $today = Carbon::now($timezone)->startOfDay();
+        $start = $today->copy()->subMonths(11)->startOfMonth();
+        $endExclusive = $today->copy()->addDay();
+        $activityDays = [];
+
+        $addGroupedRows = function ($rows, string $type) use (&$activityDays): void {
+            foreach ($rows as $row) {
+                $date = (string) $row->activity_date;
+                $activityDays[$date] ??= ['completed_tasks' => 0, 'ai_evaluations' => 0, 'peer_reviews' => 0];
+                $activityDays[$date][$type] = (int) $row->activity_count;
+            }
+        };
+
+        $addGroupedRows(ChallengeSubmission::query()
+            ->where('user_id', $member->id)
+            ->whereNotNull('challenge_task_id')
+            ->whereNotNull('task_completed_at')
+            ->where('task_completed_at', '>=', $start)
+            ->where('task_completed_at', '<', $endExclusive)
+            ->selectRaw('DATE(task_completed_at) as activity_date, COUNT(*) as activity_count')
+            ->groupBy('activity_date')
+            ->get(), 'completed_tasks');
+
+        $addGroupedRows(ChallengeSubmission::query()
+            ->where('user_id', $member->id)
+            ->whereNotNull('challenge_task_id')
+            ->whereNotNull('ai_evaluated_at')
+            ->where('ai_evaluated_at', '>=', $start)
+            ->where('ai_evaluated_at', '<', $endExclusive)
+            ->selectRaw('DATE(ai_evaluated_at) as activity_date, COUNT(*) as activity_count')
+            ->groupBy('activity_date')
+            ->get(), 'ai_evaluations');
+
+        $addGroupedRows(Appointment::query()
+            ->where('evaluator_id', $member->id)
+            ->where('status', 'completed')
+            ->whereNotNull('completed_at')
+            ->where('completed_at', '>=', $start)
+            ->where('completed_at', '<', $endExclusive)
+            ->selectRaw('DATE(completed_at) as activity_date, COUNT(*) as activity_count')
+            ->groupBy('activity_date')
+            ->get(), 'peer_reviews');
+
+        ksort($activityDays);
+        $dailyTotals = [];
+        foreach ($activityDays as $date => $counts) {
+            $dailyTotals[$date] = array_sum($counts);
+        }
+
+        $currentCursor = $today->copy();
+        if (! isset($dailyTotals[$currentCursor->toDateString()])) {
+            $currentCursor->subDay();
+        }
+        $currentStreak = 0;
+        while ($currentCursor->greaterThanOrEqualTo($start) && isset($dailyTotals[$currentCursor->toDateString()])) {
+            $currentStreak++;
+            $currentCursor->subDay();
+        }
+
+        $longestStreak = 0;
+        $streak = 0;
+        $cursor = $start->copy();
+        while ($cursor->lessThanOrEqualTo($today)) {
+            if (isset($dailyTotals[$cursor->toDateString()])) {
+                $streak++;
+                $longestStreak = max($longestStreak, $streak);
+            } else {
+                $streak = 0;
+            }
+            $cursor->addDay();
+        }
+
+        return [
+            'start_date' => $start->toDateString(),
+            'end_date' => $today->toDateString(),
+            'days' => $activityDays,
+            'total' => array_sum($dailyTotals),
+            'current_streak' => $currentStreak,
+            'longest_streak' => $longestStreak,
+        ];
     }
 
     public function progress(Request $request)

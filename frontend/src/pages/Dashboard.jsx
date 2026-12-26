@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, apiMessage, responseData } from '../shared/api.js';
+import { api, apiMessage, responseData, storageUrl } from '../shared/api.js';
 import { Badge, LinkButton } from '../components/Ui.jsx';
 import { formatDate } from '../shared/format.js';
 
@@ -21,7 +21,7 @@ function RecentAppointments({ appointments }) {
 
 function RecentUsers({ users }) {
   if (!users.length) return <li className="px-5 py-4 text-sm text-on-surface-variant">No learner accounts have been created yet.</li>;
-  return users.map((user) => <li key={user.id} className="flex items-center gap-3 px-5 py-4"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-container-high text-xs font-semibold text-secondary">{String(user.name || 'U').slice(0, 2).toUpperCase()}</span><div className="min-w-0 flex-1"><p className="truncate text-sm">{user.name || 'Learner'} joined the platform</p><p className="mt-0.5 truncate text-xs text-on-surface-variant">{user.email || ''}</p></div><time className="shrink-0 text-xs text-on-surface-variant" dateTime={user.created_at || undefined}>{formatDate(user.created_at)}</time></li>);
+  return users.map((user) => <li key={user.id} className="flex items-center gap-3 px-5 py-4">{user.profile_pic ? <img aria-hidden="true" className="h-9 w-9 shrink-0 rounded-full border border-white/10 object-cover" src={storageUrl(user.profile_pic)} alt="" /> : <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-container-high text-xs font-semibold text-secondary">{String(user.name || 'U').slice(0, 2).toUpperCase()}</span>}<div className="min-w-0 flex-1"><p className="truncate text-sm">{user.name || 'Learner'} joined the platform</p><p className="mt-0.5 truncate text-xs text-on-surface-variant">{user.email || ''}</p></div><time className="shrink-0 text-xs text-on-surface-variant" dateTime={user.created_at || undefined}>{formatDate(user.created_at)}</time></li>);
 }
 
 function PlatformTotalsChart({ data }) {

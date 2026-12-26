@@ -1,0 +1,167 @@
+.account-page { --account-bg: #0b0f14; --account-panel: #11191f; --account-panel-raised: #141e24; --account-border: #26343b; --account-muted: #87979f; --account-text: #e8eff2; --account-accent: #20d9f2; }
+.user-avatar > img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.account-page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin: 0 0 25px; }
+.account-page-heading h1 { margin: 0; color: var(--account-text); font-size: clamp(25px, 3vw, 32px); font-weight: 650; letter-spacing: -.045em; }
+.account-page-heading p:last-child { margin: 7px 0 0; color: var(--account-muted); font-size: 12px; line-height: 1.6; }
+.account-kicker { margin: 0 0 5px; color: #83bfc6; font-size: 8px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+
+.account-identity-panel { position: relative; display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; align-items: center; gap: 18px; overflow: hidden; margin: 0 0 17px; padding: clamp(20px, 4vw, 32px); border: 1px solid #2b4148; border-radius: 13px; background: radial-gradient(ellipse at 96% 0%, rgb(32 217 242 / 8%), transparent 36%), #10171c; }
+.account-identity-avatar.user-avatar--large { width: 76px; height: 76px; border: 1px solid #345159; border-radius: 12px; background: #16252a; color: #b8e8ec; font-size: 29px; box-shadow: none; }
+.account-profile-avatar-wrap { display: grid; justify-items: center; gap: 7px; }
+.account-photo-button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; border: 0; border-radius: 5px; background: transparent; color: #9acbd0; font: inherit; font-size: 7px; cursor: pointer; }
+.account-photo-button:hover { background: #1b2a2f; color: #d3f2f4; }
+.account-photo-button > span { font-size: 12px; }
+.account-photo-input { display: none; }
+.account-identity-copy { min-width: 0; }
+.account-identity-copy h2 { margin: 0; color: #f0f5f6; font-size: clamp(20px, 3vw, 27px); font-weight: 640; letter-spacing: -.035em; }
+.account-identity-copy > p:not(.account-kicker) { margin: 5px 0 10px; color: #99a8ae; font-size: 11px; overflow-wrap: anywhere; }
+.account-plan-chip { display: inline-flex; align-items: center; padding: 5px 8px; border: 1px solid #2e484e; border-radius: 5px; background: #142126; color: #9bd6dc; font-size: 8px; font-weight: 650; text-transform: capitalize; }
+.account-identity-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid #273941; border-radius: 9px; color: #729198; font-size: 20px; }
+.account-profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 13px; }
+.account-detail-panel { min-width: 0; padding: 18px; border: 1px solid var(--account-border); border-radius: 10px; background: var(--account-panel); }
+.account-panel-heading { display: flex; align-items: flex-start; gap: 10px; padding-bottom: 13px; border-bottom: 1px solid #222f35; }
+.account-panel-heading > .material-symbols-outlined { display: grid; width: 28px; height: 28px; flex: 0 0 auto; place-items: center; border: 1px solid #2d454b; border-radius: 7px; background: #142126; color: #8fcbd1; font-size: 16px; }
+.account-panel-heading h2 { margin: 0; color: #e1e9ec; font-size: 13px; font-weight: 620; }
+.account-panel-heading p { margin: 4px 0 0; color: #7f9097; font-size: 9px; line-height: 1.5; }
+.account-detail-list { display: grid; margin: 0; }
+.account-detail-list > div { display: grid; grid-template-columns: minmax(90px, .7fr) minmax(0, 1.3fr); gap: 12px; padding: 11px 0; border-bottom: 1px solid #202b31; }
+.account-detail-list > div:last-child { border-bottom: 0; }
+.account-detail-list dt { color: #819198; font-size: 9px; }
+.account-detail-list dd { margin: 0; color: #d2dce0; font-size: 10px; font-weight: 560; overflow-wrap: anywhere; }
+.account-equipped-items { display: flex; flex-wrap: wrap; gap: 9px; padding: 13px 0 2px; }
+.account-equipped-avatar,.account-equipped-sticker { display: grid; min-width: 72px; justify-items: center; gap: 5px; padding: 8px; border: 1px solid #26353b; border-radius: 8px; background: #0e1519; }
+.account-equipped-avatar img,.account-equipped-sticker img { width: 37px; height: 37px; object-fit: contain; }
+.account-equipped-avatar span,.account-equipped-sticker span { max-width: 95px; color: #c5d1d5; font-size: 8px; text-align: center; overflow-wrap: anywhere; }
+.account-equipped-avatar small,.account-equipped-sticker small { color: #70828a; font-size: 7px; text-transform: uppercase; letter-spacing: .08em; }
+.account-empty-appearance { margin: 13px 0; color: #88979d; font-size: 9px; line-height: 1.6; }
+.account-subtle-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; color: #9ccbd0; font-size: 9px; text-decoration: none; }
+.account-subtle-link:hover { color: #d4f7fa; }
+.account-subtle-link > span { font-size: 13px; }
+.account-profile-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 15px; padding: 13px 15px; border-top: 1px solid #202b31; color: #829198; font-size: 9px; }
+.account-profile-footer .user-button { min-height: 33px; font-size: 9px; }
+.account-profile-form { display: grid; gap: 12px; padding-top: 13px; }
+.account-profile-form > label { display: grid; gap: 5px; color: #aebbc0; font-size: 9px; font-weight: 560; }
+.account-profile-form input { width: 100%; min-height: 37px; padding: 0 10px; border: 1px solid #2d3d43; border-radius: 6px; outline: 0; background: #0d1418; color: #e3ecef; font: inherit; font-size: 10px; }
+.account-profile-form input:focus-visible { border-color: #43818a; box-shadow: 0 0 0 2px rgb(32 217 242 / 10%); }
+.account-form-hint { margin: -3px 0 0; color: #71828a; font-size: 8px; }
+.account-form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; padding-top: 12px; border-top: 1px solid #222f35; }
+.account-form-actions .user-button { min-height: 35px; font-size: 9px; }
+
+.account-activity-panel { margin-top: 15px; padding: 19px; border: 1px solid var(--account-border); border-radius: 10px; background: var(--account-panel); }
+.account-activity-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 15px; }
+.account-activity-heading h2 { margin: 0; color: #e4edef; font-size: 15px; font-weight: 630; }
+.account-activity-heading > div:first-child > p:last-child { margin: 5px 0 0; color: #84949a; font-size: 9px; }
+.account-activity-summary { display: flex; flex-wrap: wrap; gap: 13px; }
+.account-activity-summary > div { display: grid; gap: 2px; text-align: right; }
+.account-activity-summary b { color: #d7e6e8; font-size: 11px; font-weight: 650; }
+.account-activity-summary span { color: #788a91; font-size: 7px; }
+.account-calendar-scroll { max-width: 100%; overflow-x: auto; padding: 4px 1px 9px; scrollbar-color: #33464d #11191f; scrollbar-width: thin; }
+.account-calendar-scroll:focus-visible { outline: 2px solid #4e929a; outline-offset: 3px; }
+.account-calendar { width: max-content; min-width: 100%; }
+.account-calendar-months { display: grid; grid-template-columns: 25px repeat(var(--activity-weeks), 11px); column-gap: 3px; height: 18px; color: #83939a; font-size: 7px; }
+.account-calendar-months > span { white-space: nowrap; }
+.account-calendar-body { display: grid; grid-template-columns: 25px max-content; gap: 3px; }
+.account-calendar-weekdays { display: grid; grid-template-rows: repeat(7, 11px); gap: 3px; color: #718188; font-size: 6px; line-height: 11px; }
+.account-calendar-grid { display: grid; grid-auto-flow: column; grid-auto-columns: 11px; grid-template-rows: repeat(7, 11px); gap: 3px; }
+.account-calendar-day { display: block; width: 11px; height: 11px; border: 1px solid #243238; border-radius: 2px; background: #121a1f; }
+.account-calendar-day.level-1 { border-color: #24515a; background: #1c4a53; }
+.account-calendar-day.level-2 { border-color: #26707a; background: #247582; }
+.account-calendar-day.level-3 { border-color: #2199a7; background: #1d9ba9; }
+.account-calendar-day.level-4 { border-color: #4ad9e9; background: #35bfd0; }
+.account-calendar-day.is-outside { visibility: hidden; }
+.account-calendar-footer { display: flex; align-items: center; gap: 4px; margin-top: 7px; color: #718188; font-size: 7px; }
+.account-calendar-footer .account-calendar-day { width: 10px; height: 10px; }
+.account-calendar-footer > small { margin-left: auto; color: #6f8188; font-size: 7px; }
+
+.progress-page-heading { align-items: center; }
+.progress-page-heading .user-button { min-height: 36px; font-size: 9px; }
+.progress-level-panel { display: grid; grid-template-columns: 68px minmax(0, 1fr); align-items: center; gap: clamp(16px, 3vw, 27px); margin-bottom: 13px; padding: clamp(18px, 3.4vw, 27px); border: 1px solid #2c454b; border-radius: 12px; background: radial-gradient(ellipse at 0% 100%, rgb(32 217 242 / 6%), transparent 42%), linear-gradient(115deg, #111b20, #10171c 64%); }
+.progress-level-emblem { display: grid; width: 63px; height: 70px; align-content: center; justify-items: center; gap: 1px; border: 1px solid #31535a; border-radius: 12px 12px 16px 16px; background: #14262b; color: #a4e1e6; }
+.progress-level-emblem .material-symbols-outlined { font-size: 20px; }
+.progress-level-emblem small { color: #799ba0; font-size: 6px; font-weight: 700; letter-spacing: .12em; }
+.progress-level-emblem b { color: #e3f3f4; font-size: 15px; font-weight: 650; line-height: 1; }
+.progress-level-main { min-width: 0; }
+.progress-level-topline { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.progress-level-topline h2 { margin: 0; color: #eef4f5; font-size: 19px; font-weight: 630; letter-spacing: -.025em; }
+.progress-level-topline > strong { color: #b7e7ea; font-size: 18px; font-weight: 640; white-space: nowrap; }
+.progress-level-topline > strong > span { color: #7d9da2; font-size: 10px; font-weight: 560; }
+.progress-level-track { height: 7px; overflow: hidden; border-radius: 99px; background: #26363b; }
+.progress-level-track > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #238999, #20d9f2); transition: width .32s ease; }
+.progress-level-caption { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; color: #788a91; font-size: 8px; }
+.progress-level-caption b { color: #a8c4c8; font-weight: 560; }
+.progress-performance { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 20px; border: 1px solid #243239; border-radius: 9px; background: #0f161a; }
+.progress-performance > article { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 13px 14px; }
+.progress-performance > article + article { border-left: 1px solid #243239; }
+.progress-performance > article > .material-symbols-outlined { color: #75bfc6; font-size: 17px; }
+.progress-performance > article > div { display: grid; min-width: 0; gap: 3px; }
+.progress-performance b { color: #e4edef; font-size: 15px; font-weight: 630; line-height: 1; }
+.progress-performance small { color: #829198; font-size: 8px; line-height: 1.35; }
+.progress-content-grid { display: grid; grid-template-columns: minmax(220px, .75fr) minmax(0, 1.25fr); align-items: start; gap: 13px; }
+.progress-section { min-width: 0; padding: 17px; border: 1px solid var(--account-border); border-radius: 10px; background: var(--account-panel); }
+.progress-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.progress-section-heading h2 { margin: 0; color: #e3ebed; font-size: 13px; font-weight: 620; }
+.progress-section-heading > span { color: #819197; font-size: 8px; white-space: nowrap; }
+.progress-section-heading .account-kicker { margin-bottom: 4px; }
+.progress-milestone-list { display: grid; }
+.progress-milestone { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 9px; min-height: 52px; border-top: 1px solid #222e34; }
+.progress-milestone > .material-symbols-outlined { display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid #303a40; border-radius: 7px; color: #6f8087; font-size: 15px; }
+.progress-milestone.is-reached > .material-symbols-outlined { border-color: #2c5156; background: #14252a; color: #91d9df; }
+.progress-milestone > div { display: grid; min-width: 0; gap: 3px; }
+.progress-milestone b { color: #c5d0d4; font-size: 9px; font-weight: 580; }
+.progress-milestone small { color: #75868d; font-size: 7px; }
+.progress-milestone-state { color: #73848b; font-size: 7px; }
+.progress-milestone.is-reached .progress-milestone-state { color: #89cbb0; }
+.progress-activity-list { position: relative; display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.progress-activity-list::before { position: absolute; top: 14px; bottom: 15px; left: 13px; width: 1px; background: #2a3b40; content: ''; }
+.progress-activity-item { position: relative; display: grid; grid-template-columns: 27px minmax(0, 1fr); gap: 10px; padding: 0 0 15px; }
+.progress-activity-item:last-child { padding-bottom: 0; }
+.progress-activity-marker { z-index: 1; display: grid; width: 27px; height: 27px; place-items: center; border: 1px solid #2a454b; border-radius: 50%; background: #142126; color: #86ccd3; font-size: 14px; }
+.progress-activity-item.is-peer .progress-activity-marker { border-color: #3a4549; background: #182024; color: #a8b6bb; }
+.progress-activity-body { min-width: 0; padding: 1px 0 0; }
+.progress-activity-meta { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin-bottom: 4px; }
+.progress-activity-meta b { color: #87bfc5; font-size: 7px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.progress-activity-meta time { color: #72838a; font-size: 7px; white-space: nowrap; }
+.progress-activity-body > strong { color: #d8e2e5; font-size: 9px; font-weight: 600; }
+.progress-activity-body > p { margin: 3px 0 6px; color: #87969c; font-size: 8px; line-height: 1.45; }
+.progress-activity-result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #9ba9ae; font-size: 7px; }
+.progress-activity-result > b { color: #83c8aa; font-size: 7px; font-weight: 650; }
+.progress-activity-result > a { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; color: #8ecbd1; font-size: 7px; text-decoration: none; }
+.progress-activity-result > a:hover { color: #c2f0f3; }
+.progress-activity-result > a > span { font-size: 11px; }
+.progress-empty { margin: 0; padding: 13px 0 4px; border-top: 1px solid #222e34; color: #89989e; font-size: 9px; line-height: 1.6; }
+
+@media (max-width: 760px) {
+  .account-profile-grid { grid-template-columns: 1fr; }
+  .progress-content-grid { grid-template-columns: 1fr; }
+  .progress-performance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .progress-performance > article:nth-child(3) { border-top: 1px solid #243239; border-left: 0; }
+  .progress-performance > article:nth-child(4) { border-top: 1px solid #243239; }
+}
+@media (max-width: 520px) {
+  .account-page-heading,.progress-page-heading { align-items: flex-start; flex-direction: column; }
+  .account-identity-panel { grid-template-columns: 60px minmax(0, 1fr); gap: 13px; padding: 18px; }
+  .account-profile-avatar-wrap { align-self: start; }
+  .account-identity-avatar.user-avatar--large { width: 58px; height: 58px; border-radius: 10px; font-size: 22px; }
+  .account-identity-copy h2 { font-size: 20px; }
+  .account-identity-mark { display: none; }
+  .account-detail-panel { padding: 14px; }
+  .account-profile-footer { align-items: flex-start; flex-direction: column; }
+  .account-activity-panel { padding: 14px; }
+  .account-activity-heading { align-items: flex-start; flex-direction: column; }
+  .account-activity-summary { width: 100%; justify-content: space-between; }
+  .account-activity-summary > div { text-align: left; }
+  .account-calendar-footer { flex-wrap: wrap; }
+  .account-calendar-footer > small { flex-basis: 100%; margin: 5px 0 0; line-height: 1.5; }
+  .progress-level-panel { grid-template-columns: 49px minmax(0, 1fr); gap: 12px; padding: 15px; }
+  .progress-level-emblem { width: 48px; height: 58px; }
+  .progress-level-emblem .material-symbols-outlined { font-size: 17px; }
+  .progress-level-topline h2 { font-size: 16px; }
+  .progress-level-topline > strong { font-size: 15px; }
+  .progress-level-caption { font-size: 7px; }
+  .progress-performance > article { gap: 7px; padding: 11px 9px; }
+  .progress-performance small { font-size: 7px; }
+  .progress-section { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-level-track > span { transition: none; }
+}

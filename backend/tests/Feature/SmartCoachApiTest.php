@@ -11,6 +11,8 @@ use App\Models\EvaluationSlot;
 use App\Models\User;
 use App\Notifications\SmartCoachNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SmartCoachApiTest extends TestCase
@@ -166,6 +168,90 @@ class SmartCoachApiTest extends TestCase
         $this->actingAs($learner, 'user')->getJson('/api/user/peer-evaluations')->assertOk()
             ->assertJsonPath('openSlots.0.id', $slot->id)
             ->assertJsonPath('openSlots.0.evaluator.id', $evaluator->id);
+    }
+
+    public function test_user_can_edit_profile_and_replace_a_valid_profile_picture(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create(['role' => 'user', 'name' => 'Before', 'email' => 'before@example.com']);
+        $other = User::factory()->create(['role' => 'user', 'name' => 'Other', 'email' => 'other@example.com']);
+
+        $firstResponse = $this->actingAs($user, 'user')->post('/api/user/profile', [
+            '_method' => 'PATCH',
+            'name' => 'After One',
+            'email' => 'after-one@example.com',
+            'profile_pic' => UploadedFile::fake()->createWithContent('first.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/0QAAAABJRU5ErkJggg==')),
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('member.name', 'After One');
+        $firstPath = $firstResponse->json('member.profile_pic');
+        Storage::disk('public')->assertExists($firstPath);
+
+        $secondResponse = $this->post('/api/user/profile', [
+            '_method' => 'PATCH',
+            'name' => 'After Two',
+            'email' => 'after-two@example.com',
+            'profile_pic' => UploadedFile::fake()->createWithContent('second.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/0QAAAABJRU5ErkJggg==')),
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('member.email', 'after-two@example.com');
+        $secondPath = $secondResponse->json('member.profile_pic');
+        Storage::disk('public')->assertExists($secondPath);
+        Storage::disk('public')->assertMissing($firstPath);
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'name' => 'After Two', 'email' => 'after-two@example.com']);
+        $this->assertDatabaseHas('users', ['id' => $other->id, 'name' => 'Other', 'email' => 'other@example.com']);
+
+        $this->post('/api/user/profile', [
+            '_method' => 'PATCH',
+            'name' => 'After Two',
+            'email' => 'after-two@example.com',
+            'profile_pic' => UploadedFile::fake()->create('not-an-image.txt', 4, 'text/plain'),
+        ], ['Accept' => 'application/json'])->assertUnprocessable();
+        Storage::disk('public')->assertExists($secondPath);
+
+        $this->post('/api/user/profile', [
+            '_method' => 'PATCH',
+            'name' => 'After Two',
+            'email' => 'other@example.com',
+        ], ['Accept' => 'application/json'])->assertUnprocessable();
+
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/0QAAAABJRU5ErkJggg==');
+        $this->post('/api/user/profile', [
+            '_method' => 'PATCH',
+            'name' => 'After Two',
+            'email' => 'after-two@example.com',
+            'profile_pic' => UploadedFile::fake()->createWithContent('too-large.png', $png.str_repeat('x', 2 * 1024 * 1024)),
+        ], ['Accept' => 'application/json'])->assertUnprocessable();
+        Storage::disk('public')->assertExists($secondPath);
+    }
+
+    public function test_activity_calendar_counts_recorded_events_and_streaks_in_app_timezone(): void
+    {
+        $learner = User::factory()->create(['role' => 'user']);
+        $reviewer = User::factory()->create(['role' => 'user']);
+        $challenge = Challenge::create([
+            'title' => 'Activity calendar test', 'description' => 'Activity source', 'difficulty' => 'easy',
+            'user_id' => $learner->id, 'status' => 'published',
+        ]);
+        $task = ChallengeTask::create([
+            'challenge_id' => $challenge->id, 'description' => 'Completed task', 'skills' => [], 'status' => 'complete',
+        ]);
+        $today = now()->startOfDay();
+        $yesterday = $today->copy()->subDay()->addHours(12);
+        ChallengeSubmission::create([
+            'challenge_id' => $challenge->id, 'challenge_task_id' => $task->id, 'user_id' => $learner->id,
+            'html_code' => '<main>Done</main>', 'status' => 'evaluated', 'ai_score' => 92,
+            'task_completed_at' => $yesterday, 'ai_evaluated_at' => $yesterday->copy()->addMinutes(10),
+        ]);
+        Appointment::create([
+            'start_date' => $today->copy()->addHour(), 'end_date' => $today->copy()->addMinutes(75),
+            'evaluator_id' => $learner->id, 'user_id' => $reviewer->id, 'status' => 'completed',
+            'completed_at' => $today->copy()->addHour(),
+        ]);
+
+        $response = $this->actingAs($learner, 'user')->getJson('/api/user/profile')->assertOk();
+        $response->assertJsonPath('activityCalendar.total', 3)
+            ->assertJsonPath('activityCalendar.current_streak', 2)
+            ->assertJsonPath('activityCalendar.longest_streak', 2)
+            ->assertJsonPath('activityCalendar.days.'.$yesterday->toDateString().'.completed_tasks', 1)
+            ->assertJsonPath('activityCalendar.days.'.$yesterday->toDateString().'.ai_evaluations', 1)
+            ->assertJsonPath('activityCalendar.days.'.$today->toDateString().'.peer_reviews', 1);
     }
 
     public function test_notifications_are_scoped_to_the_authenticated_recipient(): void

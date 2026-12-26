@@ -80,6 +80,7 @@ Route::prefix('user')->group(function (): void {
         Route::patch('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
         Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
         Route::get('/profile', [UserPagesController::class, 'profile']);
+        Route::patch('/profile', [UserPagesController::class, 'updateProfile']);
         Route::get('/progress', [UserPagesController::class, 'progress']);
         Route::get('/shop', [UserPagesController::class, 'shop']);
         Route::get('/shop-items/{item}', [UserPagesController::class, 'shopItem']);

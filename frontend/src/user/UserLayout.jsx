@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { apiMessage, userApi } from '../shared/api.js';
+import { apiMessage, storageUrl, userApi } from '../shared/api.js';
 import { formatDate } from '../shared/format.js';
 import Toast from '../components/Toast.jsx';
 import { useUser } from './UserContext.js';
@@ -85,7 +85,7 @@ export default function UserLayout({ children }) {
           <span className="material-symbols-outlined" aria-hidden="true">notifications</span><span className="user-notification-label">Notifications</span>
           {unreadCount > 0 && <span className="user-notification-count" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
         </button>
-        <Link className="user-avatar" to="/profile" title={user.name}>{String(user.name || 'U').slice(0, 1).toUpperCase()}</Link>
+        <Link className="user-avatar" to="/profile" title={user.name}>{user.profile_pic ? <img src={storageUrl(user.profile_pic)} alt="" /> : String(user.name || 'U').slice(0, 1).toUpperCase()}</Link>
         <button className="user-text-button" onClick={signOut}>Sign out</button>
       </> : <><Link className="user-text-button" to="/login">Sign in</Link><Link className="user-button" to="/register">Join free</Link></>}</div>
       {notificationsOpen && user && <div className="user-notification-panel" id="user-notification-panel" role="region" aria-label="Notifications">
