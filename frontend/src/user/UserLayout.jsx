@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { apiMessage, userApi } from '../shared/api.js';
 import { useUser } from './UserContext.js';
 import brandLogo from '../../images/Brand_logo.png';
 import './user.css';
+import LandingShell from '../landing/LandingShell.jsx';
 
 export default function UserLayout({ children }) {
   const { user, setUser } = useUser();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [signOutError, setSignOutError] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -61,6 +63,8 @@ export default function UserLayout({ children }) {
       setSignOutError(apiMessage(error));
     }
   }
+
+  if (pathname === '/') return <LandingShell user={user} onSignOut={signOut} error={signOutError}>{children}</LandingShell>;
 
   return <div className="user-shell" style={theme ? { '--user-background': theme.background || '#0b101a', '--user-accent': theme.accent || '#5f94ff', '--user-surface': theme.surface || '#111824' } : undefined}>
     <header className="user-header">
