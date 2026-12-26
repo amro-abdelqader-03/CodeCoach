@@ -31,6 +31,13 @@ class ChallengeSubmissionController extends Controller
 
         abort_unless((int) $task->challenge_id === (int) $challenge->id, 404);
 
+        if (! $request->user()->hasPremiumAccess()
+            && ChallengeSubmission::where('user_id', $request->user()->id)->whereDate('created_at', now()->toDateString())->exists()) {
+            throw ValidationException::withMessages([
+                'plan' => 'Free accounts can submit one AI evaluation per day. Premium removes this daily limit.',
+            ]);
+        }
+
         $data = $request->validate([
             'submission_file' => ['required', 'file', 'max:2048', 'extensions:html,css,js,jsx,ts,tsx,vue,json,txt'],
         ]);

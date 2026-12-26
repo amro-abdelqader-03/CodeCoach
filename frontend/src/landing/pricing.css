@@ -60,6 +60,11 @@
 .sc-plan-free .sc-plan-cta { border-color: #3a4b57; background: #18232c; color: #e4edf2; }
 .sc-plan-free .sc-plan-cta:hover { border-color: #528091; background: #1d2d37; }
 .sc-plan-premium .sc-plan-cta { border: 1px solid #39cfe4; }
+.sc-plan-cta:disabled { opacity: .65; cursor: not-allowed; transform: none !important; }
+.sc-plan-current { display: flex; align-items: center; justify-content: center; cursor: default; }
+.sc-plan-cancel { display: block; width: 100%; margin: 10px 0 0; padding: 8px 12px; border: 1px solid #34454e; border-radius: 9px; background: #111b21; color: #aab8bf; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; transition: border-color .2s ease, color .2s ease, background .2s ease; }
+.sc-plan-cancel:hover:not(:disabled) { border-color: #57727d; background: #16232a; color: #e8f0f3; }
+.sc-plan-cancel:disabled { opacity: .65; cursor: not-allowed; }
 .sc-plan-divider { height: 1px; margin: 23px 0 14px; background: linear-gradient(90deg, #31434f, transparent); }
 .sc-plan-includes { color: #bdc9d1; font-size: 12px; font-weight: 650; }
 .sc-plan-features { display: grid; gap: 12px; padding: 0; margin: 14px 0 0; list-style: none; }

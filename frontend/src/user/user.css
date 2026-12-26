@@ -337,3 +337,13 @@
 .user-appointment-grid h3{margin-top:24px;color:#dce8f8;font-size:14px}
 .user-content>.user-card:has(>h2){margin-top:16px;border-color:#314158;background:linear-gradient(145deg,#141f2e,#101722)}
 @media(max-width:620px){.user-profile{align-items:flex-start;gap:15px;padding:18px}.user-avatar--large{width:64px;height:64px;font-size:24px}.user-profile-copy h2{font-size:19px}.user-level-card{padding:17px}}
+.coach-locked{display:flex;align-items:flex-start;gap:18px;max-width:760px;padding:clamp(22px,4vw,34px);border-color:#315064;background:linear-gradient(145deg,#14212b,#101722)}
+.coach-locked__icon{display:grid;flex:0 0 42px;width:42px;height:42px;place-items:center;border:1px solid #315064;border-radius:12px;background:#142a34;color:#80dff1;font-size:21px}
+.coach-locked h2{margin:0 0 8px;font-size:22px}
+.coach-locked p:not(.user-eyebrow){max-width:590px;margin:0 0 18px;line-height:1.65}
+.coach-locked .user-button{display:inline-flex}
+.billing-verification{display:grid;min-height:150px;place-items:center}
+.billing-verification__spinner{width:27px;height:27px;border:2px solid #26374a;border-top-color:#20d9f2;border-radius:50%;animation:billing-spin .75s linear infinite}
+@keyframes billing-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.billing-verification__spinner{animation:none}}
+@media(max-width:620px){.coach-locked{gap:13px;padding:19px}.coach-locked__icon{flex-basis:36px;width:36px;height:36px}}

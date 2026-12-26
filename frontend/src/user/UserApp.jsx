@@ -7,6 +7,7 @@ import { LoginPage, RegisterPage } from './AuthPages.jsx';
 import { ChallengesPage, ChallengePage, CreateChallengePage } from './ChallengePages.jsx';
 import { ProfilePage, ProgressPage, ShopPage } from './AccountPages.jsx';
 import { CoachPage, EvaluationPage, PeerEvaluationsPage } from './LearningPages.jsx';
+import { BillingCancelledPage, BillingSuccessPage } from './BillingPages.jsx';
 import { useDispatch, useSelector } from 'react-redux';
 import { setUser, setUserLoading } from '../store.js';
 import { useUser } from './UserContext.js';
@@ -53,6 +54,8 @@ export default function UserApp() {
       <Route path="/how-it-works" element={<HowItWorksPage />} />
       <Route path="/login" element={user ? <Navigate to="/profile" replace /> : <LoginPage />} />
       <Route path="/register" element={user ? <Navigate to="/profile" replace /> : <RegisterPage />} />
+      <Route path="/billing/success" element={<AuthPage><BillingSuccessPage /></AuthPage>} />
+      <Route path="/billing/cancelled" element={<BillingCancelledPage />} />
       <Route path="/challenges" element={<ChallengesPage />} />
       <Route path="/challenges/create" element={<AuthPage><CreateChallengePage /></AuthPage>} />
       <Route path="/challenges/:id" element={<ChallengePage />} />

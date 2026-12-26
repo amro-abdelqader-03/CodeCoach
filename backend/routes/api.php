@@ -9,6 +9,8 @@ use App\Http\Controllers\AiCoachController;
 use App\Http\Controllers\ChallengeSubmissionController;
 use App\Http\Controllers\PeerEvaluationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\BillingController;
+use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('api.admin.')->group(function (): void {
@@ -70,6 +72,11 @@ Route::prefix('user')->group(function (): void {
     Route::get('/challenges/{challenge}', [UserPagesController::class, 'challenge'])->whereNumber('challenge')->name('api.user.challenges.show');
 
     Route::middleware(['auth:user', 'role:user'])->group(function (): void {
+        Route::get('/billing/status', [BillingController::class, 'status']);
+        Route::post('/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:5,1');
+        Route::post('/billing/verify-checkout', [BillingController::class, 'verifyCheckout'])->middleware('throttle:10,1');
+        Route::post('/billing/cancel', [BillingController::class, 'cancel'])->middleware('throttle:5,1');
+        Route::post('/billing/portal', [BillingController::class, 'portal'])->middleware('throttle:5,1');
         Route::get('/me', function (\Illuminate\Http\Request $request) {
             $user = $request->user('user');
             return response()->json(['user' => $user]);
@@ -93,7 +100,7 @@ Route::prefix('user')->group(function (): void {
         Route::post('/challenges/{challenge}/tasks/{task}/submissions', [ChallengeSubmissionController::class, 'store'])->middleware('throttle:5,1');
         Route::post('/submissions/{submission}/evaluate', [ChallengeSubmissionController::class, 'evaluate'])->middleware('throttle:5,1');
         Route::get('/submissions/{submission}', [ChallengeSubmissionController::class, 'show']);
-        Route::post('/coach/chat', AiCoachController::class)->middleware('throttle:20,1');
+        Route::post('/coach/chat', AiCoachController::class)->middleware(['premium', 'throttle:20,1']);
         Route::get('/peer-evaluations', [PeerEvaluationController::class, 'index']);
         Route::post('/peer-evaluations/slots', [PeerEvaluationController::class, 'storeSlot']);
         Route::delete('/peer-evaluations/slots/{slot}', [PeerEvaluationController::class, 'destroySlot']);
@@ -102,3 +109,7 @@ Route::prefix('user')->group(function (): void {
         Route::post('/peer-evaluations/appointments/{appointment}/complete', [PeerEvaluationController::class, 'complete']);
     });
 });
+
+Route::post('/webhooks/stripe', StripeWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('stripe.webhook');

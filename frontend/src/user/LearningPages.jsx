@@ -8,7 +8,8 @@ import './peer-evaluations.css';
 
 export function CoachPage() {
   const {
-    user
+    user,
+    loading: userLoading
   } = useUser();
   const [history, setHistory] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -42,7 +43,7 @@ export function CoachPage() {
       setBusy(false);
     }
   }
-  return <section className="user-content"><Heading eyebrow="Frontend learning assistant" title="AI Coach" copy="Ask about frontend concepts, debugging, responsive layouts, or your challenge work." />{!user ? <div className="user-card"><p>Sign in with a learner account to chat with the local AI coach.</p><Link className="user-button" to="/login">Sign in to chat</Link></div> : <div className="user-chat user-card"><div className="user-chat-history" aria-live="polite">{history.length === 0 && <p className="user-muted">Your conversation will appear here. Ask a frontend question to get started.</p>}{history.map((turn, index) => <article className={`user-chat-message user-chat-message--${turn.role}`} key={index}><b>{turn.role === 'user' ? 'You' : 'Coach'}</b><p>{turn.content}</p></article>)}</div><Alert>{error}</Alert><form className="user-inline-form" onSubmit={send}><label className="user-grow">Your message<textarea name="message" rows="2" maxLength="4000" required placeholder="Ask a frontend question…" /></label><button className="user-button" disabled={busy}>{busy ? 'Thinking…' : 'Send'}</button></form></div>}</section>;
+  return <section className="user-content"><Heading eyebrow="Frontend learning assistant" title="AI Coach" copy="Ask about frontend concepts, debugging, responsive layouts, or your challenge work." />{userLoading ? <div className="user-card user-muted" role="status">Checking your plan…</div> : !user ? <div className="user-card"><p>Sign in with a learner account to chat with the local AI coach.</p><Link className="user-button" to="/login">Sign in to chat</Link></div> : !user.has_premium_access ? <div className="user-card coach-locked" role="status"><span className="coach-locked__icon material-symbols-outlined" aria-hidden="true">lock</span><div><p className="user-eyebrow">Premium feature</p><h2>Unlock AI Coach</h2><p className="user-muted">AI Coach is available with an active Premium plan. Upgrade to get personalized help with frontend concepts, debugging, responsive layouts, and challenge work.</p><Link className="user-button" to="/#pricing">Upgrade to Premium</Link></div></div> : <div className="user-chat user-card"><div className="user-chat-history" aria-live="polite">{history.length === 0 && <p className="user-muted">Your conversation will appear here. Ask a frontend question to get started.</p>}{history.map((turn, index) => <article className={`user-chat-message user-chat-message--${turn.role}`} key={index}><b>{turn.role === 'user' ? 'You' : 'Coach'}</b><p>{turn.content}</p></article>)}</div><Alert>{error}</Alert><form className="user-inline-form" onSubmit={send}><label className="user-grow">Your message<textarea name="message" rows="2" maxLength="4000" required placeholder="Ask a frontend question…" /></label><button className="user-button" disabled={busy}>{busy ? 'Thinking…' : 'Send'}</button></form></div>}</section>;
 }
 
 export function EvaluationPage() {

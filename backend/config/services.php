@@ -41,4 +41,10 @@ return [
         'vision_model' => env('OLLAMA_VISION_MODEL', 'qwen2.5vl:7b'),
     ],
 
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
 ];

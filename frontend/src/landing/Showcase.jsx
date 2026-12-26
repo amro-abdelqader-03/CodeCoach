@@ -1,8 +1,10 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion, useInView as useMotionInView, useMotionValue, useTransform, animate } from 'framer-motion';
 import { BrowserBar, Icon, SitePreview, StageDiagram } from './Visuals.jsx';
 import { ease, gsap, revealVariants, ScrollTrigger, useScene } from './motion.js';
+import { apiMessage, userApi } from '../shared/api.js';
+import { useUser } from '../user/UserContext.js';
 
 const stages = [
   ['upload', 'Submit a Design', 'Add a public website URL or reference screenshots to start your own challenge.', 'Reference added', 'Website URL or screenshot'],
@@ -396,9 +398,62 @@ const planFeatures = {
 
 function Pricing() {
   const [premiumMessage, setPremiumMessage] = useState('');
-  function handlePremiumCheckout() {
-    // Integration point for a future billing provider and server-side entitlement flow.
-    setPremiumMessage('Premium billing is not configured yet. Checkout and account entitlements must be connected before Premium access can be activated.');
+  const [billingBusy, setBillingBusy] = useState(false);
+  const { user, loading: userLoading, setUser } = useUser();
+  const navigate = useNavigate();
+  const premiumActive = user?.has_premium_access === true;
+  const cancelAtPeriodEnd = Boolean(user?.subscription_cancel_at_period_end);
+  const subscriptionNeedsAttention = ['past_due', 'incomplete', 'unpaid', 'paused'].includes(user?.subscription_status);
+
+  async function handlePremiumCheckout() {
+    setPremiumMessage('');
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    if (userLoading || billingBusy || premiumActive) return;
+    setBillingBusy(true);
+    try {
+      const result = await userApi('billing/checkout', { method: 'POST' });
+      if (!result.checkout_url) throw new Error('Stripe did not return a checkout link. Please try again.');
+      window.location.assign(result.checkout_url);
+    } catch (error) {
+      setPremiumMessage(apiMessage(error));
+    } finally {
+      setBillingBusy(false);
+    }
+  }
+
+  async function cancelPremium() {
+    if (!user || billingBusy || cancelAtPeriodEnd) return;
+    if (!window.confirm('Cancel Premium at the end of the current billing period?')) return;
+    setBillingBusy(true);
+    setPremiumMessage('');
+    try {
+      const result = await userApi('billing/cancel', { method: 'POST' });
+      const subscription = result.subscription;
+      if (subscription) setUser({ ...user, plan: subscription.plan, subscription_status: subscription.status, subscription_ends_at: subscription.ends_at, subscription_cancel_at_period_end: subscription.cancel_at_period_end });
+      setPremiumMessage(result.message || 'Cancellation scheduled. Premium remains available until the current billing period ends.');
+    } catch (error) {
+      setPremiumMessage(apiMessage(error));
+    } finally {
+      setBillingBusy(false);
+    }
+  }
+
+  async function openBillingPortal() {
+    if (!user || billingBusy) return;
+    setBillingBusy(true);
+    setPremiumMessage('');
+    try {
+      const result = await userApi('billing/portal', { method: 'POST' });
+      if (!result.portal_url) throw new Error('Stripe did not return a billing link.');
+      window.location.assign(result.portal_url);
+    } catch (error) {
+      setPremiumMessage(apiMessage(error));
+    } finally {
+      setBillingBusy(false);
+    }
   }
   return <section id="pricing" className="sc-section sc-pricing">
     <div className="sc-container">
@@ -409,7 +464,7 @@ function Pricing() {
           <h3>Free</h3>
           <p className="sc-plan-description">Everything you need to start your learning journey.</p>
           <p className="sc-plan-price"><strong>$0</strong><span>/ month</span></p>
-          <Link className="sc-button sc-button-outline sc-plan-cta" to="/register">Get Started Free <Icon name="arrow" size={17} /></Link>
+          {user?.plan === 'free' ? <span className="sc-button sc-button-outline sc-plan-cta sc-plan-current" aria-current="true">Current plan</span> : premiumActive ? <button type="button" className="sc-button sc-button-outline sc-plan-cta" disabled={billingBusy || cancelAtPeriodEnd} onClick={cancelPremium}>{cancelAtPeriodEnd ? 'Switch to Free scheduled' : billingBusy ? 'Updating subscription…' : 'Switch to Free'}</button> : <Link className="sc-button sc-button-outline sc-plan-cta" to={user ? '/profile' : '/register'}>{user ? 'View account' : 'Get Started Free'} <Icon name="arrow" size={17} /></Link>}
           <div className="sc-plan-divider" />
           <p className="sc-plan-includes">Included in your plan</p>
           <ul className="sc-plan-features">{planFeatures.free.map(feature => <li key={feature}><Icon name="check" size={16} />{feature}</li>)}</ul>
@@ -420,14 +475,16 @@ function Pricing() {
           <h3>Premium</h3>
           <p className="sc-plan-description">Unlock your full learning potential without daily limits.</p>
           <p className="sc-plan-price"><strong>$20</strong><span>/ month</span></p>
-          <motion.button className="sc-button sc-button-primary sc-plan-cta" onClick={handlePremiumCheckout} whileHover={{ scale: 1.025 }} whileTap={{ scale: 0.97 }}>Get Premium <Icon name="arrow" size={17} /></motion.button>
+          <motion.button className="sc-button sc-button-primary sc-plan-cta" onClick={handlePremiumCheckout} disabled={billingBusy || userLoading || premiumActive || subscriptionNeedsAttention} whileHover={{ scale: 1.025 }} whileTap={{ scale: 0.97 }}>{billingBusy ? 'Please wait…' : premiumActive ? 'Already Premium' : subscriptionNeedsAttention ? 'Subscription needs attention' : 'Get Premium'} {!premiumActive && !subscriptionNeedsAttention && <Icon name="arrow" size={17} />}</motion.button>
+          {premiumActive && <button type="button" className="sc-plan-cancel" disabled={billingBusy || cancelAtPeriodEnd} onClick={cancelPremium}>{cancelAtPeriodEnd ? 'Cancellation scheduled' : billingBusy ? 'Updating subscription…' : 'Cancel at period end'}</button>}
+          {subscriptionNeedsAttention && user?.has_stripe_customer && <button type="button" className="sc-plan-cancel" disabled={billingBusy} onClick={openBillingPortal}>{billingBusy ? 'Opening billing…' : 'Manage billing'}</button>}
           <div className="sc-plan-divider" />
           <p className="sc-plan-includes">Everything in Free, plus</p>
           <ul className="sc-plan-features">{planFeatures.premium.map(feature => <li key={feature}><Icon name="check" size={16} />{feature}</li>)}</ul>
         </motion.article>
       </div>
       <AnimatePresence>{premiumMessage && <motion.p className="sc-pricing-notice" role="status" initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease }}><Icon name="spark" size={16} />{premiumMessage}</motion.p>}</AnimatePresence>
-      <p className="sc-pricing-caveat">The app does not currently enforce these daily plan limits or provide subscription billing. Premium activation requires payment and account entitlement setup.</p>
+      <p className="sc-pricing-caveat">Premium subscriptions are billed at $20 USD monthly through Stripe Checkout. Free plan limits are enforced by SmartCoach.</p>
     </div>
   </section>;
 }

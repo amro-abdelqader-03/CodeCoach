@@ -33,7 +33,6 @@ class UserSeeder extends Seeder
                         'coins' => 250 + (($number * 73) % 1850),
                         'evaluation_points' => 5,
                         'reserved_evaluation_points' => 0,
-                        'plan' => $number % 12 === 0 ? 'premium' : 'free',
                         'profile_pic' => null,
                         'email_verified_at' => now()->subDays(100 + (($number * 13) % 700)),
                         'created_at' => now()->subDays(30 + (($number * 19) % 800)),

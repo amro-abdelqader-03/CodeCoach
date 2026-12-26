@@ -388,6 +388,13 @@ class UserPagesController extends Controller
 
     public function storeChallenge(Request $request, OllamaChallengeService $covers)
     {
+        if (! $request->user()->hasPremiumAccess()
+            && $request->user()->challenges()->whereDate('created_at', now()->toDateString())->exists()) {
+            throw ValidationException::withMessages([
+                'plan' => 'Free accounts can create one challenge per day. Premium removes this daily limit.',
+            ]);
+        }
+
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:12000'],
