@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { apiMessage, userApi } from '../shared/api.js';
 import { useUser } from './UserContext.js';
 import brandLogo from '../../images/Brand_logo.png';
 import './user.css';
-import LandingShell from '../landing/LandingShell.jsx';
+import LandingLoading from '../landing/LandingLoading.jsx';
+const LandingShell = lazy(() => import('../landing/LandingShell.jsx'));
 
 export default function UserLayout({ children }) {
   const { user, setUser } = useUser();
@@ -64,7 +65,7 @@ export default function UserLayout({ children }) {
     }
   }
 
-  if (pathname === '/') return <LandingShell user={user} onSignOut={signOut} error={signOutError}>{children}</LandingShell>;
+  if (pathname === '/') return <Suspense fallback={<LandingLoading />}><LandingShell user={user} onSignOut={signOut} error={signOutError}>{children}</LandingShell></Suspense>;
 
   return <div className="user-shell" style={theme ? { '--user-background': theme.background || '#0b101a', '--user-accent': theme.accent || '#5f94ff', '--user-surface': theme.surface || '#111824' } : undefined}>
     <header className="user-header">

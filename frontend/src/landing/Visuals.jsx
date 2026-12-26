@@ -34,6 +34,19 @@ export function BrandMark() {
   </svg>;
 }
 
+export function StageDiagram({ stage }) {
+  const drawings = [
+    <><rect x="33" y="22" width="94" height="61" rx="5" /><path d="M33 35h94M43 29h3m5 0h3M48 68l15-15 13 12 12-17 23 25" /><circle cx="102" cy="45" r="4" /></>,
+    <><path d="M27 26h36v49H27zM36 36h18m-18 8h18m-18 8h12M70 50h16m-5-5 5 5-5 5" /><rect x="93" y="23" width="40" height="15" rx="3" /><rect x="93" y="43" width="40" height="15" rx="3" /><rect x="93" y="63" width="40" height="15" rx="3" /></>,
+    <><rect x="25" y="22" width="78" height="58" rx="5" /><path d="m43 39-8 7 8 7m18-14 8 7-8 7m-9-17-5 20M35 66h48" /><path d="m112 42-8 15h11l-3 15 17-21h-12l4-9z" /></>,
+    <><circle cx="79" cy="51" r="29" /><path d="M79 22a29 29 0 1 1-27 40M67 51l8 8 17-19M28 36h13m-13 9h10m-10 9h12m-12 9h8M118 39h14m-14 9h10m-10 9h14" /></>,
+    <><rect x="22" y="37" width="31" height="30" rx="4" /><path d="M53 52h17m0-23v46m0-46h17m-17 23h17m-17 23h17" />
+      {[29, 52, 75].map(y => <g key={y}><circle cx="98" cy={y} r="9" /><path d={`m94 ${y} 3 3 5-6`} /><path d={`M112 ${y}h17`} /></g>)}</>,
+    <><circle cx="80" cy="51" r="30" /><ellipse cx="80" cy="51" rx="13" ry="30" /><path d="M50 51h60M55 36h50M55 66h50M23 51h17m80 0h17" /><circle cx="24" cy="51" r="3" /><circle cx="136" cy="51" r="3" /></>,
+  ];
+  return <svg className="sc-stage-diagram" viewBox="0 0 160 104" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{drawings[stage]}</svg>;
+}
+
 // Original vector artwork for the simulated reference website.
 export function FormArtwork({ id = 'form' }) {
   return <svg className="sc-form-art" viewBox="0 0 340 260" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
@@ -70,10 +83,17 @@ export function SitePreview({ id = 'site', scanning = false, scanStep = 0 }) {
       <div className="sc-site-copy"><span>DESIGN / 001</span><strong>Shape the<br />digital space.</strong><i>Explore work <Icon name="arrow" size={10} /></i></div>
       <FormArtwork id={id} />
     </div>
-    {scanning && <><div className={`sc-scan-box sc-scan-box-${scanStep % 3}`} /><div className="sc-scan-line" /></>}
+    <AnimatePresence>
+      {scanning && <motion.div key={scanStep} className="sc-scan-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
+        <div className={`sc-scan-box sc-scan-box-${scanStep % 3}`} />
+        <motion.div className="sc-scan-line" initial={{ top: '0%' }} animate={{ top: '100%' }} transition={{ duration: 1.75, ease: 'linear' }} />
+      </motion.div>}
+    </AnimatePresence>
   </div>;
 }
 
 export function BrowserBar({ label = 'form.studio / home' }) {
   return <div className="sc-browser-bar"><span className="sc-browser-dots"><i /><i /><i /></span><span className="sc-address"><Icon name="lock" size={11} />{label}</span><Icon name="window" size={14} /></div>;
 }
+import { AnimatePresence, motion } from 'framer-motion';
+

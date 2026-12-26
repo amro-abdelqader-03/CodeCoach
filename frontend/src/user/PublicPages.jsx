@@ -1,9 +1,12 @@
 import { Link } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 import { Heading } from './UserUi.jsx';
-import Showcase from '../landing/Showcase.jsx';
+import LandingLoading from '../landing/LandingLoading.jsx';
+
+const Showcase = lazy(() => import('../landing/Showcase.jsx'));
 
 export function HomePage() {
-  return <Showcase />;
+  return <Suspense fallback={<LandingLoading />}><Showcase /></Suspense>;
 }
 
 export function HowItWorksPage() {
