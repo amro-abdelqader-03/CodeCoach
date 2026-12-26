@@ -58,7 +58,7 @@ export function RegisterPage() {
       setBusy(false);
     }
   }
-  return <AuthForm title="Create your account" copy="Join the community and start building." onSubmit={submit} error={error} busy={busy} submit="Create account" />;
+  return <AuthForm title="Create your account" copy="Join the community and start building." onSubmit={submit} error={error} busy={busy} submit="Create account" register />;
 }
 
 function AuthForm({
