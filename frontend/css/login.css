@@ -10,12 +10,25 @@
 }
 
 .admin-login-card {
+    position: relative;
+    overflow: hidden;
     width: min(100%, 28rem);
     padding: clamp(1.5rem, 5vw, 2.75rem);
     border: 1px solid rgb(194 198 214 / 12%);
     border-radius: 1.5rem;
-    background: linear-gradient(145deg, rgb(37 42 54 / 96%), rgb(23 27 39 / 98%));
-    box-shadow: 0 2rem 5rem rgb(0 0 0 / 32%);
+    background: radial-gradient(ellipse at 100% 0%, rgb(53 127 165 / 20%), transparent 42%), linear-gradient(145deg, #202b3a 0%, #151c29 75%);
+    box-shadow: 0 2rem 6rem rgb(0 0 0 / 42%);
+}
+
+.admin-login-card::before {
+    position: absolute;
+    top: 0;
+    left: clamp(1.5rem, 5vw, 2.75rem);
+    width: 54px;
+    height: 3px;
+    border-radius: 0 0 5px 5px;
+    background: linear-gradient(90deg, #63a3ff, #53d3e8);
+    content: "";
 }
 
 .admin-login-brand {

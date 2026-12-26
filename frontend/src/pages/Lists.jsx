@@ -2,6 +2,7 @@ import { api, apiMessage, storageUrl } from '../shared/api.js';
 import { ActionCell, Badge, LinkButton, TablePanel } from '../components/Ui.jsx';
 import usePagedList from '../shared/usePagedList.js';
 import { formatDate, initials, isTrue } from '../shared/format.js';
+import { useAdminUi } from '../store.js';
 
 function Actions({ type, row, onDelete, setMessage }) {
   const id = encodeURIComponent(row.id);
@@ -39,7 +40,8 @@ function usePage(path, searchTerm, setMessage) {
   return { ...resource, rows: setRows, searchTerm };
 }
 
-export function UsersPage({ searchTerm = '', setMessage }) {
+export function UsersPage() {
+  const { searchTerm, setMessage } = useAdminUi();
   const page = usePage('users', searchTerm, setMessage);
   const rows = page.rows((user, reload) => <tr key={user.id}>
     <td><div className="flex min-w-48 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-container/20 text-xs font-semibold text-secondary">{initials(user.name)}</span><span className="min-w-0"><span className="block truncate font-medium text-on-surface">{user.name || 'Unnamed user'}</span><span className="mt-0.5 block truncate text-xs text-on-surface-variant">{user.email || ''}</span></span></div></td>
@@ -52,7 +54,8 @@ export function UsersPage({ searchTerm = '', setMessage }) {
   </div>;
 }
 
-export function ChallengesPage({ searchTerm = '', setMessage }) {
+export function ChallengesPage() {
+  const { searchTerm, setMessage } = useAdminUi();
   const page = usePage('challenges', searchTerm, setMessage);
   const rows = page.rows((challenge, reload) => {
     const difficultyVariant = challenge.difficulty === 'hard' ? 'danger' : challenge.difficulty === 'easy' ? 'accent' : '';
@@ -67,7 +70,8 @@ export function ChallengesPage({ searchTerm = '', setMessage }) {
   </div>;
 }
 
-export function AppointmentsPage({ searchTerm = '', setMessage }) {
+export function AppointmentsPage() {
+  const { searchTerm, setMessage } = useAdminUi();
   const page = usePage('appointments', searchTerm, setMessage);
   const rows = page.rows((appointment, reload) => {
     const start = new Date(appointment.start_date);
@@ -80,7 +84,8 @@ export function AppointmentsPage({ searchTerm = '', setMessage }) {
   </div>;
 }
 
-export function ShopItemsPage({ searchTerm = '', setMessage }) {
+export function ShopItemsPage() {
+  const { searchTerm, setMessage } = useAdminUi();
   const page = usePage('shop-items', searchTerm, setMessage);
   const rows = page.rows((item, reload) => {
     const active = isTrue(item.is_active);

@@ -11,6 +11,7 @@ import { AppointmentsPage, ChallengesPage, ShopItemsPage, UsersPage } from './pa
 import { ChallengeDetailsPage, RecordDetailsPage } from './pages/Details.jsx';
 import { AppointmentFormPage, ChallengeFormPage, ShopItemFormPage, UserFormPage } from './pages/Forms.jsx';
 import UserApp from './user/UserApp.jsx';
+import { useAdminUi } from './store.js';
 
 const adminPages = [
   ['dashboard', '/admin/dashboard', DashboardPage],
@@ -98,11 +99,10 @@ function RequireAdmin() {
 
 function AdminScreen({ page, Component }) {
   const { admin, message: authMessage } = useOutletContext();
-  const [message, setMessage] = useState(authMessage);
+  const { setMessage } = useAdminUi();
+  useEffect(() => { if (authMessage) setMessage(authMessage); }, [authMessage, setMessage]);
 
-  return <AdminLayout page={page} admin={admin} message={message} setMessage={setMessage}>
-    <Component />
-  </AdminLayout>;
+  return <AdminLayout page={page} admin={admin}><Component /></AdminLayout>;
 }
 
 export default function App() {

@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, apiMessage, responseData } from '../shared/api.js';
 import { Page, Panel } from '../components/Ui.jsx';
+import { useAdminUi } from '../store.js';
 
-export default function SettingsPage({ setMessage }) {
+export default function SettingsPage() {
+  const { setMessage } = useAdminUi();
   const [settings, setSettings] = useState(null);
   useEffect(() => {
     let current = true;

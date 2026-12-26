@@ -1,6 +1,9 @@
-import { createContext, useContext } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { setUser } from '../store.js';
 
-const UserContext = createContext(null);
-
-export const UserProvider = UserContext.Provider;
-export const useUser = () => useContext(UserContext);
+export function useUser() {
+  const dispatch = useDispatch();
+  const user = useSelector((state) => state.user.user);
+  const loading = useSelector((state) => state.user.loading);
+  return { user, loading, setUser: (nextUser) => dispatch(setUser(nextUser)) };
+}

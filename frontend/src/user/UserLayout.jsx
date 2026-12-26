@@ -62,7 +62,7 @@ export default function UserLayout({ children }) {
     }
   }
 
-  return <div className="user-shell" style={theme ? { '--user-background': theme.background || '#0b101a', '--user-accent': theme.accent || '#5f94ff' } : undefined}>
+  return <div className="user-shell" style={theme ? { '--user-background': theme.background || '#0b101a', '--user-accent': theme.accent || '#5f94ff', '--user-surface': theme.surface || '#111824' } : undefined}>
     <header className="user-header">
       <Link className="user-brand" to="/"><img src={brandLogo} alt="" />Smart Coach</Link>
       <nav className="user-nav" aria-label="Main navigation">

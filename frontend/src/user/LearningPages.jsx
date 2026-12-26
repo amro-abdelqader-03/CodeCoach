@@ -105,7 +105,7 @@ export function PeerEvaluationsPage() {
     }
   }
   if (loading) return <p className="user-content user-muted">Loading peer evaluations…</p>;
-  return <section className="user-content"><Heading eyebrow="Learn together" title="Peer evaluations" copy="Offer time to review other learners, or book a review for your own challenge." /><Alert>{message || error}</Alert><div className="user-two-col"><section className="user-card"><h2>Offer evaluation time</h2><p className="user-muted">Slots are within five days and split into 15-minute appointments.</p><form className="user-form" onSubmit={e => {
+  return <section className="user-content"><Heading eyebrow="Learn together" title="Peer evaluations" copy="Offer time to review other learners, or book a review for your own challenge." /><Alert>{message || error}</Alert><div className="user-two-col user-appointment-grid"><section className="user-card"><h2>Offer evaluation time</h2><p className="user-muted">Slots are within five days and split into 15-minute appointments.</p><form className="user-form" onSubmit={e => {
           e.preventDefault();
           const values = Object.fromEntries(new FormData(e.currentTarget));
           mutate('peer-evaluations/slots', 'POST', values);

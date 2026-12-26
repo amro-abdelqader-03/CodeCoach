@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api, apiMessage, clearAdminToken, getAdminToken, setAdminToken } from '../shared/api.js';
 import brandLogo from '../../images/Brand_logo.png';
 import { Icon } from '../components/Ui.jsx';
+import { PasswordInput } from '../user/UserUi.jsx';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -64,7 +65,7 @@ export default function LoginPage() {
       <form className="admin-login-form" method="post" onSubmit={submit}>
         {error && <p className="admin-login-error" role="alert">{error}</p>}
         <label className="admin-form-field"><span className="admin-form-label">Email address</span><input className="form-control" type="email" name="email" autoComplete="username" inputMode="email" required /></label>
-        <label className="admin-form-field"><span className="admin-form-label">Password</span><input className="form-control" type="password" name="password" autoComplete="current-password" required /></label>
+        <label className="admin-form-field"><span className="admin-form-label">Password</span><PasswordInput inputClassName="form-control" name="password" autoComplete="current-password" required /></label>
         <button className="admin-button admin-button--primary admin-login-submit" type="submit" disabled={busy}><span>{busy ? 'Signing in…' : 'Sign in'}</span><Icon>arrow_forward</Icon></button>
         <p className="admin-login-status" role="status" aria-live="polite">{status}</p>
       </form>

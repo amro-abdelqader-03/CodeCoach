@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, apiMessage, downloadApiFile, responseData } from '../shared/api.js';
 import { Badge, Button, Icon, Panel, Page } from '../components/Ui.jsx';
 import { formatDate } from '../shared/format.js';
+import { useAdminUi } from '../store.js';
 
 function GrowthChart({ buckets }) {
   const max = Math.max(1, ...buckets.map((bucket) => Number(bucket.count || 0)));
@@ -14,7 +15,8 @@ function DifficultyChart({ values }) {
   return <div className="mt-7 space-y-5">{values.map((entry, index) => <div key={`${entry.label}-${index}`}><div className="mb-2 flex justify-between text-sm"><span>{entry.label}</span><span className="font-label-mono text-secondary">{entry.count}</span></div><div className="h-2 rounded-full bg-surface-container-high"><div className="h-full rounded-full bg-gradient-to-r from-primary-container to-secondary" style={{ width: `${entry.count === 0 ? 0 : Math.max(6, Math.round(Number(entry.count) / max * 100))}%` }} /></div></div>)}</div>;
 }
 
-export default function ReportsPage({ setMessage }) {
+export default function ReportsPage() {
+  const { setMessage } = useAdminUi();
   const query = useMemo(() => new URLSearchParams(window.location.search), []);
   const [range, setRange] = useState(['7', '30', '365'].includes(query.get('range')) ? query.get('range') : '30');
   const [report, setReport] = useState(null);

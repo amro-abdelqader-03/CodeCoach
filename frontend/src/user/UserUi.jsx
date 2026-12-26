@@ -36,6 +36,16 @@ export function Alert({
   return children ? <p className={`user-alert${good ? ' user-alert--good' : ''}`} role={good ? 'status' : 'alert'}>{children}</p> : null;
 }
 
+export function PasswordInput({ name = 'password', autoComplete = 'current-password', required = false, minLength, className = '', inputClassName = '' }) {
+  const [visible, setVisible] = useState(false);
+  return <span className={`password-input-wrap${className ? ` ${className}` : ''}`}>
+    <input className={inputClassName} name={name} type={visible ? 'text' : 'password'} autoComplete={autoComplete} required={required} minLength={minLength} />
+    <button className="password-toggle" type="button" onClick={() => setVisible((value) => !value)} aria-label={visible ? 'Hide password' : 'Show password'} aria-pressed={visible}>
+      <span className="material-symbols-outlined" aria-hidden="true">{visible ? 'visibility_off' : 'visibility'}</span>
+    </button>
+  </span>;
+}
+
 export function Heading({
   eyebrow,
   title,

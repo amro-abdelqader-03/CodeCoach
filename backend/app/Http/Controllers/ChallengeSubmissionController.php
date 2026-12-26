@@ -178,9 +178,14 @@ class ChallengeSubmissionController extends Controller
 
                     if (! $taskAlreadyRewarded) {
                         $user->xp += self::AI_PASS_XP_REWARD;
+                        $previousLevel = (int) $user->level;
+                        $user->level = max($previousLevel, 1 + intdiv((int) $user->xp, 100));
                         $user->save();
                         $submission->update(['ai_xp_awarded_at' => now()]);
                         $user->notify(new SmartCoachNotification('XP reward received', 'You earned '.self::AI_PASS_XP_REWARD.' XP for passing an AI evaluation.', 'xp_reward', $submission->id, 'submission'));
+                        if ((int) $user->level > $previousLevel) {
+                            $user->notify(new SmartCoachNotification('Level up!', 'You reached level '.$user->level.'. Keep building to unlock more rewards.', 'level_up', $user->level, 'level'));
+                        }
                     }
                 }
             });

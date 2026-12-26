@@ -11,7 +11,7 @@ class AdminUserSeeder extends Seeder
     public function run(): void
     {
         $email = env('ADMIN_EMAIL', 'admin@smartcoach.local');
-        $password = env('ADMIN_PASSWORD', 'ChangeMe123!');
+        $password = env('ADMIN_PASSWORD', 'admin');
 
         User::firstOrCreate(
             ['email' => $email],

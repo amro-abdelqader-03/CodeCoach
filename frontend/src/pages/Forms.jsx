@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api, apiMessage, fetchAll, responseData, storageUrl } from '../shared/api.js';
 import { Button, FormError, FormField, Icon, LinkButton, Page } from '../components/Ui.jsx';
 import { localDateTime } from '../shared/format.js';
+import { PasswordInput } from '../user/UserUi.jsx';
 
 const formConfig = {
   user: { resource: 'users', destination: '/admin/users', labels: ['Create user', 'Edit user'] },
@@ -100,7 +101,7 @@ export function UserFormPage() {
       <div className="admin-form-grid">
         <FormField label="Full name"><input className="form-control" name="name" autoComplete="name" maxLength="255" defaultValue={form.record?.name || ''} required /></FormField>
         <FormField label="Email address"><input className="form-control" type="email" name="email" autoComplete="email" maxLength="255" defaultValue={form.record?.email || ''} required /></FormField>
-        <FormField label={<>Password {edit && <span>(optional)</span>}</>} help={edit ? 'Leave blank to keep the current password.' : 'Use at least 8 characters.'}><input className="form-control" type="password" name="password" autoComplete="new-password" minLength="8" required={!edit} /></FormField>
+        <FormField label={<>Password {edit && <span>(optional)</span>}</>} help={edit ? 'Leave blank to keep the current password.' : 'Use at least 8 characters.'}><PasswordInput inputClassName="form-control" name="password" autoComplete="new-password" minLength={8} required={!edit} /></FormField>
         <FormField label="Role"><select className="form-control" name="role" defaultValue={form.record?.role || 'user'} required><option value="user">Learner</option><option value="admin">Administrator</option></select></FormField>
         <FormField label="Profile picture" help="PNG, JPG, or WEBP. Maximum 2 MB." wide><input className="form-control" type="file" name="profile_pic" accept="image/png,image/jpeg,image/webp" /></FormField>
         {form.record?.profile_pic && <div className="admin-form-field admin-form-field--wide"><span className="admin-form-label">Current picture</span><img src={storageUrl(form.record.profile_pic)} alt="Current profile picture" className="mt-2 h-16 w-16 rounded-full border border-white/10 object-cover" /></div>}

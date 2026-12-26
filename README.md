@@ -4,13 +4,14 @@ Smart Coach is a frontend practice platform. React provides the learner experien
 
 ## Run locally
 
-Install backend dependencies and prepare Laravel:
+Create a MySQL database named `smart_coach` (or set the database credentials below), then install backend dependencies and prepare Laravel:
 
 ```powershell
 cd backend
 composer install
 Copy-Item .env.example .env
 php artisan key:generate
+php artisan config:clear
 php artisan migrate --seed
 php artisan storage:link
 php artisan serve
@@ -26,7 +27,7 @@ npm run dev
 
 Open `http://localhost:5173`. The Vite development server proxies `/api`, `/sanctum`, and `/storage` requests to Laravel on port 8000. Laravel redirects browser page requests to the configured `FRONTEND_URL` (default `http://localhost:5173`).
 
-The database seeder creates an administrator and 100 demo learners (`learner001@smartcoach.test` through `learner100@smartcoach.test`, password `password`) plus sample shop rewards. Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_NAME` before seeding to set the administrator credentials.
+The default database connection is MySQL. Set `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` in `backend/.env` before migrating. The seeders create an administrator and 100 demo learners (`learner001@smartcoach.test` through `learner100@smartcoach.test`, password `password`) with starter reward balances, plus sample stickers, avatars, and themes. Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_NAME` before seeding to set the administrator credentials.
 
 For a production frontend hosted on a different origin, set `VITE_API_URL` in the frontend build environment to the API origin. Configure `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS`, and `SANCTUM_STATEFUL_DOMAINS` in Laravel for the deployed hosts. Keep the React and Laravel hosts on the same top-level domain when using Sanctum's cookie-based SPA authentication.
 
@@ -64,7 +65,9 @@ The existing admin API includes `/me`, `/dashboard`, CRUD endpoints for users, c
 
 ## Learning and review rules
 
-Learner-created challenges begin as private drafts with three ordered tasks. A learner submits one UTF-8 source file per task (HTML, CSS, JS, JSX, TS, TSX, Vue, JSON, or TXT; up to 2 MB). Tasks unlock in order. An AI score of 80 or higher awards 10 XP once for that task. Learners can publish a challenge after completing every task and receiving three human scores of at least 80; the third passing review awards 5 coins.
+Learner-created challenges begin as private drafts with a generated SVG cover and three ordered tasks. A learner submits one UTF-8 source file per task (HTML, CSS, JS, JSX, TS, TSX, Vue, JSON, or TXT; up to 2 MB). Tasks unlock in order. An AI score of 80 or higher awards 10 XP once for that task; every 100 lifetime XP advances the learner by one level. Learners can publish a challenge after completing every task and receiving three human scores of at least 80; the third passing review awards 5 coins.
+
+Shop purchases deduct the listed coins or XP and add the item to the learner's collection. Themes and avatars can be equipped, and equipped themes apply across the learner interface.
 
 Peer review booking transfers one evaluation point from learner to evaluator. The evaluator's point is held until the review is completed or cancelled. Appointment cancellation, available time windows, and review scoring continue to be enforced by Laravel. Review slots can be offered up to five days ahead, last 15 minutes to two hours, and are divided into 15-minute appointments.
 
@@ -81,7 +84,7 @@ npm run lint
 npm run build
 ```
 
-Run Laravel tests from `backend/`:
+Run Laravel tests from `backend/` after creating the MySQL database `smart_coach_test` (or adjust the connection values in `phpunit.xml`):
 
 ```powershell
 php artisan test

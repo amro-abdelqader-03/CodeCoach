@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\SmartCoachNotification;
 use App\Services\OllamaChallengeService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -131,7 +132,7 @@ class UserPagesController extends Controller
 
     public function challenges(Request $request)
     {
-        $user = $request->user();
+        $user = Auth::guard('user')->user();
         $published = Challenge::with(['user', 'tasks'])
             ->where('status', 'published')
             ->when($user?->role === 'user', function ($query) use ($user): void {
@@ -165,11 +166,12 @@ class UserPagesController extends Controller
 
     public function challenge(Request $request, Challenge $challenge)
     {
-        $isOwner = $request->user()?->role === 'user'
-            && (int) $challenge->user_id === (int) $request->user()->id;
+        $user = Auth::guard('user')->user();
+        $isOwner = $user?->role === 'user'
+            && (int) $challenge->user_id === (int) $user->id;
         abort_unless($challenge->status === 'published' || $isOwner, 404);
 
-        $userId = $request->user()?->id ?? 0;
+        $userId = $user?->id ?? 0;
         $challenge->load([
             'user',
             'tasks.submissions' => fn ($query) => $query->where('user_id', $userId)->latest(),

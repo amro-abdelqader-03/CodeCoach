@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom';
 import { api, apiMessage, responseData, storageUrl } from '../shared/api.js';
 import { Badge, Icon, LinkButton, Page, Panel } from '../components/Ui.jsx';
 import { isTrue } from '../shared/format.js';
+import { useAdminUi } from '../store.js';
 
 function ChallengeTask({ task, index }) {
   const skills = Array.isArray(task.skills) ? task.skills : [];
   return <article className="generator-task"><div className="flex items-start gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-container/20 text-sm font-semibold text-secondary">{index + 1}</span><div className="min-w-0 flex-1"><p className="font-medium leading-6">{task.description || ''}</p><div className="mt-3 flex flex-wrap gap-2">{skills.length ? skills.map((skill, skillIndex) => <Badge key={`${skill}-${skillIndex}`}>{skill}</Badge>) : <span className="text-xs text-on-surface-variant">No skill tags</span>}</div></div><Badge variant={task.status === 'complete' ? 'accent' : ''}>{task.status || 'incomplete'}</Badge></div></article>;
 }
 
-export function ChallengeDetailsPage({ setMessage }) {
+export function ChallengeDetailsPage() {
+  const { setMessage } = useAdminUi();
   const id = new URLSearchParams(window.location.search).get('id');
   const [challenge, setChallenge] = useState(null);
   const [error, setError] = useState('');
@@ -45,7 +47,8 @@ const recordConfig = {
   appointment: { path: 'appointments', label: 'Appointment', list: '/admin/appointments', edit: '/admin/appointments/form' },
 };
 
-export function RecordDetailsPage({ setMessage }) {
+export function RecordDetailsPage() {
+  const { setMessage } = useAdminUi();
   const params = new URLSearchParams(window.location.search);
   const type = params.get('type') || 'appointment';
   const id = params.get('id');

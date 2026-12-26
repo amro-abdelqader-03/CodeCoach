@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Badge, DataTable, Page, Panel } from '../components/Ui.jsx';
 import usePagedList from '../shared/usePagedList.js';
 import { formatDate } from '../shared/format.js';
+import { useAdminUi } from '../store.js';
 
 function SubmissionRow({ submission }) {
   const aiScore = submission.ai_score === null || submission.ai_score === undefined ? '—' : `${submission.ai_score}/100`;
@@ -10,7 +11,8 @@ function SubmissionRow({ submission }) {
   return <tr key={submission.id}><td><span className="font-medium">{submission.challenge?.title || 'Deleted challenge'}</span><span className="mt-1 block text-xs text-on-surface-variant">{submission.task?.description || submission.submission_file_name || 'Submission'} · #{submission.id}</span></td><td>{submission.user?.name || 'Deleted learner'}</td><td className="font-label-mono text-secondary">{aiScore}</td><td className="font-label-mono text-secondary">{peerScore}</td><td><Badge variant={['peer_review', 'completed'].includes(submission.status) ? 'accent' : ''}>{status}</Badge></td><td className="text-on-surface-variant">{formatDate(submission.created_at, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</td></tr>;
 }
 
-export default function EvaluationsPage({ searchTerm = '' }) {
+export default function EvaluationsPage() {
+  const { searchTerm } = useAdminUi();
   const page = usePagedList('evaluations');
   const scores = page.data.map((item) => Number(item.ai_score)).filter(Number.isFinite);
   const stats = {

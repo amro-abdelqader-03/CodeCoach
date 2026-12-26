@@ -66,8 +66,8 @@ Route::prefix('admin')->name('api.admin.')->group(function (): void {
 Route::prefix('user')->group(function (): void {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
-    Route::get('/challenges', [UserPagesController::class, 'challenges']);
-    Route::get('/challenges/{challenge}', [UserPagesController::class, 'challenge']);
+    Route::get('/challenges', [UserPagesController::class, 'challenges'])->name('api.user.challenges.index');
+    Route::get('/challenges/{challenge}', [UserPagesController::class, 'challenge'])->whereNumber('challenge')->name('api.user.challenges.show');
 
     Route::middleware(['auth:user', 'role:user'])->group(function (): void {
         Route::get('/me', function (\Illuminate\Http\Request $request) {
@@ -86,9 +86,9 @@ Route::prefix('user')->group(function (): void {
         Route::post('/shop-items/{item}/purchase', [UserPagesController::class, 'purchaseShopItem']);
         Route::get('/inventory', [UserPagesController::class, 'inventory']);
         Route::post('/inventory/{item}/equip', [UserPagesController::class, 'equipShopItem']);
-        Route::post('/challenges/generate', ChallengeGenerationController::class)->middleware('throttle:5,1');
-        Route::post('/challenges', [UserPagesController::class, 'storeChallenge']);
-        Route::post('/challenges/{challenge}/publish', [UserPagesController::class, 'publishChallenge']);
+        Route::post('/challenges/generate', ChallengeGenerationController::class)->middleware('throttle:5,1')->name('api.user.challenges.generate');
+        Route::post('/challenges', [UserPagesController::class, 'storeChallenge'])->name('api.user.challenges.store');
+        Route::post('/challenges/{challenge}/publish', [UserPagesController::class, 'publishChallenge'])->whereNumber('challenge')->name('api.user.challenges.publish');
         Route::post('/challenges/{challenge}/tasks/{task}/submissions', [ChallengeSubmissionController::class, 'store'])->middleware('throttle:5,1');
         Route::post('/submissions/{submission}/evaluate', [ChallengeSubmissionController::class, 'evaluate'])->middleware('throttle:5,1');
         Route::get('/submissions/{submission}', [ChallengeSubmissionController::class, 'show']);

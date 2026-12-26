@@ -21,6 +21,8 @@ class ShopItemSeeder extends Seeder
             ['name' => 'Layout Architect Avatar', 'type' => 'avatar', 'currency' => 'coins', 'price' => 1000, 'colors' => ['#166534', '#6ee7b7']],
             ['name' => 'Frontend Mentor Avatar', 'type' => 'avatar', 'currency' => 'xp', 'price' => 900, 'colors' => ['#be185d', '#f9a8d4']],
             ['name' => 'Pixel Artisan Avatar', 'type' => 'avatar', 'currency' => 'xp', 'price' => 1500, 'colors' => ['#0369a1', '#7dd3fc']],
+            ['name' => 'Midnight Blue Theme', 'type' => 'theme', 'currency' => 'coins', 'price' => 500, 'colors' => ['#101827', '#67e8f9']],
+            ['name' => 'Forest Focus Theme', 'type' => 'theme', 'currency' => 'xp', 'price' => 750, 'colors' => ['#10251c', '#78ffd6']],
         ];
 
         foreach ($items as $item) {
@@ -35,6 +37,14 @@ class ShopItemSeeder extends Seeder
                 [
                     'type' => $item['type'],
                     'image' => $path,
+                    'description' => match ($item['type']) {
+                        'theme' => 'A custom color palette for your learning workspace.',
+                        'avatar' => 'A profile avatar earned with your learning rewards.',
+                        default => 'A sticker to show on your learner profile.',
+                    },
+                    'theme_config' => $item['type'] === 'theme'
+                        ? ['background' => $item['colors'][0], 'accent' => $item['colors'][1], 'surface' => '#172235']
+                        : null,
                     'currency' => $item['currency'],
                     'price' => $item['price'],
                     'is_active' => true,
