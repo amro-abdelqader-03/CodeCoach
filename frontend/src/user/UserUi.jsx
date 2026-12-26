@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiMessage, storageUrl, userApi } from "../shared/api.js";
+import challengeFallbackCover from "../assets/challenge-cover-fallback.svg";
 
 export function useRequest(path, pollMs = 0) {
   const [state, setState] = useState({
@@ -58,5 +59,5 @@ export function Heading({
 export function ChallengeCard({
   challenge
 }) {
-  return <article className="user-challenge-card"><Link to={`/challenges/${challenge.id}`} className="user-challenge-image">{challenge.image && <img src={storageUrl(challenge.image)} alt="" />}<span>{challenge.difficulty}</span></Link><div className="user-challenge-card__body"><p className="user-eyebrow">{challenge.user?.name || 'Smart Coach'} · {challenge.tasks?.length || 0} tasks</p><h3><Link to={`/challenges/${challenge.id}`}>{challenge.title}</Link></h3><p>{challenge.description}</p><Link className="user-inline-link" to={`/challenges/${challenge.id}`}>Explore challenge →</Link></div></article>;
+  return <article className="user-challenge-card"><Link to={`/challenges/${challenge.id}`} className="user-challenge-image"><img src={challenge.image ? storageUrl(challenge.image) : challengeFallbackCover} alt="" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = challengeFallbackCover; }} /><span>{challenge.difficulty}</span></Link><div className="user-challenge-card__body"><p className="user-eyebrow">{challenge.user?.name || 'Smart Coach'} · {challenge.tasks?.length || 0} tasks</p><h3><Link to={`/challenges/${challenge.id}`}>{challenge.title}</Link></h3><p>{challenge.description}</p><Link className="user-inline-link" to={`/challenges/${challenge.id}`}>Explore challenge →</Link></div></article>;
 }

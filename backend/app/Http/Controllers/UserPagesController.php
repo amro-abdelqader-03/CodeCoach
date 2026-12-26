@@ -248,15 +248,44 @@ class UserPagesController extends Controller
     public function challenges(Request $request)
     {
         $user = Auth::guard('user')->user();
-        $published = Challenge::with(['user', 'tasks'])
+        $filters = $request->validate([
+            'q' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'difficulty' => ['sometimes', 'nullable', 'in:easy,medium,hard'],
+            'sort' => ['sometimes', 'nullable', 'in:newest,oldest,title_asc,title_desc,difficulty'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:48'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ]);
+        $publishedQuery = Challenge::with(['user', 'tasks'])
             ->where('status', 'published')
             ->when($user?->role === 'user', function ($query) use ($user): void {
                 $query->where(function ($query) use ($user): void {
                     $query->whereNull('user_id')->orWhere('user_id', '!=', $user->id);
                 });
             })
-            ->latest()
-            ->get();
+            ->when($filters['q'] ?? null, function ($query, string $search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->where('title', 'like', '%'.$search.'%')
+                        ->orWhere('description', 'like', '%'.$search.'%');
+                });
+            })
+            ->when($filters['difficulty'] ?? null, fn ($query, string $difficulty) => $query->where('difficulty', $difficulty));
+
+        match ($filters['sort'] ?? 'newest') {
+            'oldest' => $publishedQuery->orderBy('created_at')->orderBy('id'),
+            'title_asc' => $publishedQuery->orderBy('title')->orderBy('id'),
+            'title_desc' => $publishedQuery->orderByDesc('title')->orderByDesc('id'),
+            'difficulty' => $publishedQuery->orderByRaw("CASE difficulty WHEN 'easy' THEN 1 WHEN 'medium' THEN 2 WHEN 'hard' THEN 3 ELSE 4 END")->orderBy('title'),
+            default => $publishedQuery->latest()->orderByDesc('id'),
+        };
+
+        $published = $publishedQuery
+            ->paginate((int) ($filters['per_page'] ?? 12))
+            ->appends(array_filter([
+                'q' => $filters['q'] ?? null,
+                'difficulty' => $filters['difficulty'] ?? null,
+                'sort' => $filters['sort'] ?? null,
+                'per_page' => $filters['per_page'] ?? null,
+            ], fn ($value) => $value !== null && $value !== ''));
 
         $myChallenges = $user?->role === 'user'
             ? $user->challenges()->with([

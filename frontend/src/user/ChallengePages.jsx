@@ -1,18 +1,79 @@
-import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { apiMessage, storageUrl, userApi } from "../shared/api.js";
 import { Alert, ChallengeCard, Heading, useRequest } from "./UserUi.jsx";
 import { useUser } from "./UserContext.js";
+import challengeFallbackCover from "../assets/challenge-cover-fallback.svg";
+import "./challenge-browser.css";
 
 export function ChallengesPage() {
-  const {
-    data,
-    loading,
-    error
-  } = useRequest('challenges');
-  const challenges = data?.challenges?.data || data?.challenges || [];
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchQuery = searchParams.get('q') || '';
+  const difficulty = searchParams.get('difficulty') || '';
+  const sort = searchParams.get('sort') || 'newest';
+  const requestedPage = Number(searchParams.get('page') || 1);
+  const currentPage = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const [searchDraft, setSearchDraft] = useState(searchQuery);
+
+  useEffect(() => setSearchDraft(searchQuery), [searchQuery]);
+
+  const queryString = searchParams.toString();
+  const { data, loading, error } = useRequest(`challenges${queryString ? `?${queryString}` : ''}`);
+  const communityPage = data?.challenges;
+  const challenges = communityPage?.data || [];
+  const total = Number(communityPage?.total || 0);
+  const lastPage = Math.max(1, Number(communityPage?.last_page || 1));
   const mine = data?.myChallenges?.data || data?.myChallenges || [];
-  return <section className="user-content"><Heading eyebrow="Practice and share" title="Frontend challenges" copy="Build a real interface, one focused task at a time." action={<Link className="user-button" to="/challenges/create">＋ Create challenge</Link>} />{error && <Alert>{error}</Alert>}{loading ? <p className="user-muted">Loading challenges…</p> : <>{mine.length > 0 && <><h2 className="user-subheading">My challenges</h2><div className="user-challenge-grid">{mine.map(item => <ChallengeCard challenge={item} key={item.id} />)}</div></>}<h2 className="user-subheading">Community library</h2><div className="user-challenge-grid">{challenges.map(item => <ChallengeCard challenge={item} key={item.id} />)}</div>{challenges.length === 0 && <p className="user-card">No published challenges yet. Sign in to create the first one.</p>}</>}</section>;
+
+  useEffect(() => {
+    if (communityPage && currentPage > lastPage && total > 0) {
+      const next = new URLSearchParams(searchParams);
+      next.set('page', String(lastPage));
+      setSearchParams(next, { replace: true });
+    }
+  }, [communityPage?.current_page, communityPage?.last_page, currentPage, lastPage, total]);
+
+  function updateQuery(changes, replace = false) {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(changes).forEach(([key, value]) => {
+      if (value === '' || value === null || value === undefined) next.delete(key);
+      else next.set(key, String(value));
+    });
+    next.set('page', '1');
+    setSearchParams(next, { replace });
+  }
+
+  function goToPage(page) {
+    const next = new URLSearchParams(searchParams);
+    next.set('page', String(page));
+    setSearchParams(next);
+  }
+
+  const pageStart = Math.max(1, Math.min(currentPage - 2, lastPage - 4));
+  const pageNumbers = Array.from({ length: Math.min(5, lastPage) }, (_, index) => pageStart + index);
+
+  return <section className="user-content challenge-browser">
+    <Heading eyebrow="Practice and share" title="Frontend challenges" copy="Build a real interface, one focused task at a time." action={<Link className="user-button" to="/challenges/create">＋ Create challenge</Link>} />
+    {error && <Alert>{error}</Alert>}
+    {mine.length > 0 && <><h2 className="user-subheading">My challenges</h2><div className="user-challenge-grid">{mine.map(item => <ChallengeCard challenge={item} key={item.id} />)}</div></>}
+    <header className="challenge-browser-heading"><div><h2 className="user-subheading">Community library</h2><p className="user-muted">{total} {total === 1 ? 'challenge' : 'challenges'} available</p></div></header>
+    <form className="challenge-browser-filters" onSubmit={event => { event.preventDefault(); updateQuery({ q: searchDraft.trim() }); }}>
+      <label className="challenge-browser-search"><span>Search challenges</span><input type="search" value={searchDraft} onChange={event => setSearchDraft(event.target.value)} placeholder="Search title or description" /></label>
+      <label><span>Difficulty</span><select value={difficulty} onChange={event => updateQuery({ difficulty: event.target.value })}><option value="">All difficulties</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
+      <label><span>Sort by</span><select value={sort} onChange={event => updateQuery({ sort: event.target.value === 'newest' ? '' : event.target.value })}><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="title_asc">Title A–Z</option><option value="title_desc">Title Z–A</option><option value="difficulty">Difficulty</option></select></label>
+      <button className="user-button user-button--soft" type="submit">Search</button>
+    </form>
+    {loading ? <p className="user-muted" role="status">Loading challenges…</p> : challenges.length ? <div className="user-challenge-grid">{challenges.map(item => <ChallengeCard challenge={item} key={item.id} />)}</div> : <p className="user-card challenge-browser-empty">No challenges match those filters. Try another search or difficulty.</p>}
+    {!loading && total > 0 && <nav className="challenge-pagination" aria-label="Challenge pages">
+      <p className="challenge-pagination-count">Showing {communityPage?.from || 0}–{communityPage?.to || 0} of {total}</p>
+      <div className="challenge-pagination-controls">
+        <button className="user-button user-button--soft" type="button" onClick={() => goToPage(currentPage - 1)} disabled={currentPage <= 1}>Previous</button>
+        {pageNumbers.map(page => <button className={`challenge-page-number${page === currentPage ? ' is-active' : ''}`} type="button" key={page} onClick={() => goToPage(page)} aria-current={page === currentPage ? 'page' : undefined} aria-label={`Page ${page}`}>{page}</button>)}
+        <button className="user-button user-button--soft" type="button" onClick={() => goToPage(currentPage + 1)} disabled={currentPage >= lastPage}>Next</button>
+      </div>
+      <p className="challenge-pagination-current">Page {currentPage} of {lastPage}</p>
+    </nav>}
+  </section>;
 }
 
 export function ChallengePage() {
