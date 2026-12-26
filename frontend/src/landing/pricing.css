@@ -1,0 +1,84 @@
+.sc-pricing {
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 76% 25%, #12344045, transparent 39%),
+    #0b0f14;
+}
+.sc-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 20px;
+}
+.sc-plan-card {
+  position: relative;
+  min-width: 0;
+  padding: 26px;
+  border: 1px solid #2b3c48;
+  border-radius: 17px;
+  background: linear-gradient(145deg, #131d26, #10171e 70%);
+  box-shadow: inset 0 1px #ffffff08, 0 17px 42px #0002;
+  transition: border-color .25s cubic-bezier(.22, 1, .36, 1), box-shadow .25s cubic-bezier(.22, 1, .36, 1);
+}
+.sc-plan-card:hover { border-color: #416070; box-shadow: inset 0 1px #ffffff0b, 0 23px 50px #0004; }
+.sc-plan-premium {
+  border-color: #287b8c;
+  background:
+    radial-gradient(ellipse at 88% 4%, #1c60704a, transparent 43%),
+    linear-gradient(145deg, #14232c, #10181f 75%);
+  box-shadow: inset 0 1px #b8f7ff14, 0 0 0 1px #20d9f214, 0 16px 45px #0003, 0 0 36px #20d9f20c;
+}
+.sc-plan-premium:hover { border-color: #42c4d6; box-shadow: inset 0 1px #b8f7ff19, 0 0 0 1px #20d9f226, 0 24px 52px #0004, 0 0 42px #20d9f218; }
+.sc-plan-popular {
+  position: absolute;
+  top: 0;
+  right: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 0 0 8px 8px;
+  background: #20d9f2;
+  color: #082029;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.sc-plan-top { display: flex; align-items: center; gap: 10px; min-height: 31px; }
+.sc-plan-premium .sc-plan-top { padding-right: 100px; }
+.sc-plan-icon { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #35515e; border-radius: 9px; background: #172730; color: #a6bdc9; }
+.sc-plan-premium .sc-plan-icon { color: var(--sc-cyan); border-color: #34798a; background: #15313b; }
+.sc-plan-label { color: #9aabb7; font-size: 11px; font-weight: 600; }
+.sc-plan-card h3 { margin-top: 17px; font-size: 27px; font-weight: 700; line-height: 1.15; letter-spacing: -.045em; }
+.sc-plan-description { max-width: 370px; min-height: 48px; margin-top: 8px !important; color: #9baab7; font-size: 14px; line-height: 1.65; }
+.sc-plan-price { display: flex; align-items: baseline; gap: 7px; margin-top: 20px !important; }
+.sc-plan-price strong { font-size: 38px; font-weight: 730; line-height: 1; letter-spacing: -.06em; }
+.sc-plan-price span { color: #9baab7; font-size: 13px; }
+.sc-plan-premium .sc-plan-price strong { color: #54e3f4; }
+.sc-landing .sc-plan-cta { width: 100%; min-height: 46px; margin-top: 20px; justify-content: center; }
+.sc-plan-free .sc-plan-cta { border-color: #3a4b57; background: #18232c; color: #e4edf2; }
+.sc-plan-free .sc-plan-cta:hover { border-color: #528091; background: #1d2d37; }
+.sc-plan-premium .sc-plan-cta { border: 1px solid #39cfe4; }
+.sc-plan-divider { height: 1px; margin: 23px 0 14px; background: linear-gradient(90deg, #31434f, transparent); }
+.sc-plan-includes { color: #bdc9d1; font-size: 12px; font-weight: 650; }
+.sc-plan-features { display: grid; gap: 12px; padding: 0; margin: 14px 0 0; list-style: none; }
+.sc-plan-features li { display: flex; align-items: flex-start; gap: 9px; color: #b5c2ca; font-size: 13px; line-height: 1.5; }
+.sc-plan-features svg { flex: 0 0 16px; margin-top: 2px; color: #8da6b2; }
+.sc-plan-premium .sc-plan-features svg { color: var(--sc-cyan); }
+.sc-pricing-notice { display: flex; align-items: flex-start; gap: 9px; max-width: 790px; margin: 16px 0 0 !important; padding: 12px 14px; border: 1px solid #315c69; border-radius: 9px; background: #11232b; color: #d0e7ec; font-size: 12px; line-height: 1.55; }
+.sc-pricing-notice svg { flex: 0 0 16px; margin-top: 1px; color: var(--sc-cyan); }
+.sc-pricing-caveat { margin-top: 13px !important; color: #8294a0; font-size: 11px; line-height: 1.55; }
+.sc-control-button:disabled { cursor: not-allowed; opacity: .45; }
+@media (max-width: 800px) {
+  .sc-pricing-grid { gap: 14px; }
+  .sc-plan-card { padding: 21px; }
+}
+@media (max-width: 620px) {
+  .sc-pricing-grid { grid-template-columns: 1fr; }
+  .sc-plan-description { min-height: 0; }
+  .sc-plan-premium { order: -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-plan-card { transition: none; }
+}

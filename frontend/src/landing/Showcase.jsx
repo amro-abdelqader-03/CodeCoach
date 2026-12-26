@@ -12,6 +12,11 @@ const stages = [
   ['users', 'Peer Evaluation', 'Arrange three human reviews. Each review must score at least 80 to count toward publication.', 'Peer reviews complete', '3 passing reviews'],
   ['globe', 'Publish Challenge', 'Once all tasks and three passing reviews are complete, publish your challenge to the community.', 'Challenge published', 'Available to learners'],
 ];
+const heroMoments = [
+  ['Task in progress', 'Build hero section', 'Reviewing the reference'],
+  ['Task complete', 'Build hero section', '+10 XP earned'],
+  ['Next task ready', 'Make it responsive', 'Continue your challenge'],
+];
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -56,18 +61,25 @@ function SectionHeading({ number, label, title, children }) {
 function Hero() {
   const scene = useRef(null);
   const art = useRef(null);
+  const visible = useMotionInView(scene, { amount: 0.1 });
+  const reduced = useReducedMotion();
+  const [moment, setMoment] = useState(0);
+  const [compactPreview, setCompactPreview] = useState(false);
+  useEffect(() => {
+    if (!visible || reduced) return undefined;
+    const timer = window.setInterval(() => setMoment(value => (value + 1) % 3), 4200);
+    return () => window.clearInterval(timer);
+  }, [visible, reduced]);
   useScene(scene, root => {
     const timeline = gsap.timeline({ defaults: { ease: 'power3.out' } });
     timeline.from('.sc-hero-tag, .sc-hero h1, .sc-hero-subtitle, .sc-hero-description, .sc-hero-actions', {
       y: 20, opacity: 0, duration: 0.75, stagger: 0.085,
     }).from('.sc-workspace', { scale: 0.96, opacity: 0, duration: 0.85 }, 0.12)
-      .from('.sc-float-task, .sc-float-xp, .sc-art-caption', { y: 12, opacity: 0, duration: 0.55, stagger: 0.12 }, 0.48);
+      .from('.sc-art-caption', { y: 8, opacity: 0, duration: 0.55 }, 0.48);
     const media = gsap.matchMedia();
     media.add('(pointer: fine) and (min-width: 801px)', () => {
       const targets = [
         [root.querySelector('.sc-workspace'), 9],
-        [root.querySelector('.sc-float-task'), -17],
-        [root.querySelector('.sc-float-xp'), 20],
         [root.querySelector('.sc-hero-light'), 42],
       ].map(([element, depth]) => ({ depth, x: gsap.quickTo(element, 'x', { duration: 0.65, ease: 'power3.out' }), y: gsap.quickTo(element, 'y', { duration: 0.65, ease: 'power3.out' }) }));
       const move = event => {
@@ -106,15 +118,22 @@ function Hero() {
         <div className="sc-orbit sc-orbit-one" /><div className="sc-orbit sc-orbit-two" />
         <div className="sc-art-coordinate"><span /> WORKSPACE / 01</div>
         <div className="sc-workspace">
-          <div className="sc-workspace-header"><span className="sc-workspace-title"><Icon name="layers" size={16} /> Challenge workspace</span><span className="sc-workspace-live"><i /> Preview</span></div>
+          <div className="sc-workspace-header"><span className="sc-workspace-title"><Icon name="layers" size={16} /> Challenge workspace</span>
+            <button className="sc-workspace-preview-toggle" aria-label={compactPreview ? 'Show desktop reference preview' : 'Show compact reference preview'} aria-pressed={compactPreview} onClick={() => setCompactPreview(value => !value)}><i /> {compactPreview ? 'Compact' : 'Preview'}</button>
+          </div>
           <div className="sc-workspace-content">
             <div className="sc-workspace-label"><span>DESIGN REFERENCE</span><Icon name="scan" size={14} /></div>
-            <div className="sc-browser"><BrowserBar /><SitePreview id="hero-site" /></div>
-            <div className="sc-workspace-foot"><span><i /> Reference loaded</span><Icon name="check" size={15} /></div>
+            <div className="sc-browser"><BrowserBar label={compactPreview ? 'form.studio / 390px' : 'form.studio / home'} /><SitePreview id="hero-site" compact={compactPreview} /></div>
+            <div className="sc-workspace-foot"><span><i /> {compactPreview ? 'Compact preview' : 'Reference loaded'}</span><AnimatePresence mode="wait" initial={false}><motion.span className="sc-hero-notice" key={moment} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.28, ease }}>{heroMoments[moment][0]}</motion.span></AnimatePresence></div>
           </div>
         </div>
-        <div className="sc-float-task"><span className="sc-float-icon"><Icon name="check" size={19} /></span><span><small>Task complete</small><strong>Build hero section</strong></span></div>
-        <div className="sc-float-xp"><Icon name="bolt" size={19} /><strong>+10 XP</strong></div>
+        <motion.div className="sc-float-task" key={moment} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, ease }}>
+          <span className="sc-float-icon"><Icon name={moment === 0 ? 'code' : 'check'} size={19} /></span>
+          <span><small>{heroMoments[moment][0]}</small><strong>{heroMoments[moment][1]}</strong></span>
+        </motion.div>
+        <AnimatePresence mode="wait" initial={false}><motion.div className="sc-float-xp" key={moment === 1 ? 'xp' : 'progress'} initial={{ opacity: 0, scale: 0.88, y: 5 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.92 }} transition={{ duration: 0.3, ease }}>
+          <Icon name={moment === 1 ? 'bolt' : 'chart'} size={19} /><strong>{moment === 1 ? '+10 XP' : moment === 2 ? 'Next task' : 'In progress'}</strong>
+        </motion.div></AnimatePresence>
         <div className="sc-art-caption"><span className="sc-live-dot" /> SMARTCOACH WORKSPACE</div>
       </div>
     </div>
@@ -193,8 +212,8 @@ function Demo() {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(true);
   useEffect(() => {
-    if (!visible || !playing || reduced || step === 3) return undefined;
-    const timer = window.setTimeout(() => setStep(s => Math.min(3, s + 1)), 2200);
+    if (!visible || !playing || reduced || step === 4) return undefined;
+    const timer = window.setTimeout(() => setStep(s => Math.min(4, s + 1)), 2200);
     return () => window.clearTimeout(timer);
   }, [visible, playing, reduced, step]);
   const select = index => { setStep(index); setPlaying(false); };
@@ -204,24 +223,24 @@ function Demo() {
       <div className="sc-demo-panel">
         <div className="sc-panel-head"><span><Icon name="scan" size={18} /> Reference analyzer</span><span className="sc-demo-label">Simulated demo</span></div>
         <div className="sc-demo-grid">
-          <div className="sc-demo-reference"><div className="sc-browser"><BrowserBar label="reference / form-studio.png" /><SitePreview id="demo-site" scanning={step < 3} scanStep={step} /></div>
-            <p className="sc-demo-caption"><span className="sc-live-dot" />{step < 3 ? ['Analyzing navigation', 'Analyzing hero layout', 'Analyzing responsive structure'][step] : 'Analysis complete'}</p>
+          <div className="sc-demo-reference"><div className="sc-browser"><BrowserBar label="reference / form-studio.png" /><SitePreview id="demo-site" scanning={step > 0 && step < 4} scanStep={step - 1} /></div>
+            <p className="sc-demo-caption"><span className="sc-live-dot" />{['Reference image ready', 'Analyzing navigation', 'Analyzing hero layout', 'Analyzing responsive structure', 'Analysis complete'][step]}</p>
           </div>
           <div className="sc-task-stack"><p className="sc-small-label">GENERATED TASKS</p>
-            {tasks.map(([title, copy, xp], index) => <motion.div key={title} className={`sc-task-card ${index <= step ? 'is-generated' : ''}`}
-              initial={false} animate={{ opacity: index <= step ? 1 : 0.48, x: index <= step ? 0 : 5 }}
-              transition={{ duration: 0.42, delay: index <= step ? index * 0.07 : 0, ease }}>
-              <span className="sc-task-index">{index <= step ? <Icon name="check" size={15} /> : String(index + 1).padStart(2, '0')}</span>
+            {tasks.map(([title, copy, xp], index) => <motion.div key={title} className={`sc-task-card ${index < step ? 'is-generated' : ''}`}
+              initial={false} animate={{ opacity: index < step ? 1 : 0.48, x: index < step ? 0 : 5 }}
+              transition={{ duration: 0.42, delay: index < step ? index * 0.07 : 0, ease }}>
+              <span className="sc-task-index">{index < step ? <Icon name="check" size={15} /> : String(index + 1).padStart(2, '0')}</span>
               <span><strong>{title}</strong><small>{copy}</small></span>
-              <motion.b initial={false} animate={{ scale: index <= step ? 1 : 0.92 }} transition={{ type: 'spring', stiffness: 260, damping: 20 }}>{xp}</motion.b>
+              <motion.b initial={false} animate={{ scale: index < step ? 1 : 0.92, opacity: index < step ? 1 : 0.68 }} transition={{ type: 'spring', stiffness: 260, damping: 20, delay: index < step ? index * 0.08 : 0 }}>{xp}</motion.b>
             </motion.div>)}
           </div>
         </div>
-        <div className="sc-demo-controls"><div className="sc-step-controls" aria-label="Demo stages">{['Navigation', 'Hero', 'Responsive', 'Complete'].map((name, index) => <button key={name} className={step === index ? 'is-active' : ''} aria-pressed={step === index} onClick={() => select(index)}>{name}</button>)}</div>
+        <div className="sc-demo-controls"><div className="sc-step-controls" aria-label="Demo stages">{['Reference', 'Navigation', 'Hero', 'Responsive', 'Complete'].map((name, index) => <button key={name} className={step === index ? 'is-active' : ''} aria-pressed={step === index} onClick={() => select(index)}>{name}</button>)}</div>
           <button className="sc-control-button" onClick={() => {
-            if (reduced) { setStep(s => (s + 1) % 4); return; }
-            if (step === 3) { setStep(0); setPlaying(true); } else setPlaying(!playing);
-          }}><Icon name={step === 3 ? 'refresh' : playing && !reduced ? 'pause' : 'play'} size={15} />{reduced ? 'Next step' : step === 3 ? 'Replay' : playing ? 'Pause' : 'Play'}</button>
+            if (reduced) { setStep(s => (s + 1) % 5); return; }
+            if (step === 4) { setStep(0); setPlaying(true); } else setPlaying(!playing);
+          }}><Icon name={step === 4 ? 'refresh' : playing && !reduced ? 'pause' : 'play'} size={15} />{reduced ? 'Next step' : step === 4 ? 'Replay' : playing ? 'Pause' : 'Play'}</button>
         </div>
         <p className="sc-demo-note">Illustrative tasks and XP values. This preview does not run a live AI analysis.</p>
       </div>
@@ -279,20 +298,47 @@ function Rewards() {
   </section>;
 }
 
-const reviewSteps = ['Submission', 'AI review', 'AI feedback', 'Reviewers join', 'Connected', 'Approvals', 'Published'];
+const reviewSteps = ['Submission', 'AI review', 'AI feedback', 'Alex joins', 'Sam joins', 'Jordan joins', 'Alex approves', 'Sam approves', 'Jordan approves', 'Published'];
 
 function Review() {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
   const reduced = useReducedMotion();
   useEffect(() => {
-    if (!playing || step === 6 || reduced) return undefined;
-    const timer = window.setTimeout(() => setStep(s => Math.min(6, s + 1)), 1400);
+    if (!playing || step === 9) return undefined;
+    const timer = window.setTimeout(() => setStep(s => Math.min(9, s + 1)), reduced ? 1100 : 1450);
     return () => window.clearTimeout(timer);
   }, [playing, step, reduced]);
-  const selectStep = next => { setStep(next); setPlaying(false); };
+  const selectStep = next => { setStep(Math.max(0, Math.min(9, next))); setPlaying(false); setHasStarted(true); };
+  const reset = () => { setStep(0); setPlaying(false); setHasStarted(false); };
+  const play = () => {
+    const restart = step === 9;
+    if (restart) setStep(0);
+    setHasStarted(true);
+    setPlaying(true);
+  };
   const token = active => active ? <motion.i className="sc-flow-token" layoutId="review-token" transition={{ type: 'spring', stiffness: 190, damping: 24 }} /> : null;
-  const messages = ['The completed challenge is submitted.', 'AI begins evaluating the implementation.', 'AI feedback and a passing score are available.', 'Three independent peer reviewers join the process.', 'All three reviewers are connected to the challenge.', 'All three reviewers have returned passing scores.', 'The challenge is published to the community.'];
+  const messages = [
+    'The completed challenge is submitted.',
+    'AI begins evaluating the implementation.',
+    'AI feedback is ready with a passing score of 92 / 100.',
+    'Alex joins as the first peer reviewer.',
+    'Sam joins as the second peer reviewer.',
+    'Jordan joins. All three reviewers are connected.',
+    'Alex approves the challenge with 94 / 100.',
+    'Sam approves the challenge with 91 / 100.',
+    'Jordan approves the challenge with 88 / 100.',
+    'Challenge published. The community can now explore it.',
+  ];
+  const reviewerStatus = index => {
+    const joinStep = 3 + index;
+    const approveStep = 6 + index;
+    if (step >= approveStep) return <><Icon name="check" size={12} /> {94 - index * 3}/100</>;
+    if (step >= 5) return 'Connected';
+    if (step >= joinStep) return 'Joined';
+    return 'Waiting';
+  };
   return <section id="review" className="sc-section sc-review">
     <div className="sc-container">
       <Reveal><SectionHeading number="04" label="Collaborative evaluation" title="AI Builds the Path. Humans Validate the Journey.">AI feedback helps learners improve. Three passing human reviews help validate a challenge before publication.</SectionHeading></Reveal>
@@ -300,25 +346,28 @@ function Review() {
         <div className="sc-review-panel">
           <div className="sc-panel-head"><span><Icon name="users" size={18} /> Evaluation workflow</span><span className="sc-demo-label">Workflow demo</span></div>
           <LayoutGroup id="evaluation-flow"><div className="sc-review-flow">
-            <div className={`sc-flow-node ${step >= 0 ? 'is-on' : ''}`}><span><Icon name="code" size={25} />{token(step === 0)}</span><strong>Submission</strong><small>Source file</small></div>
+            <div className={`sc-flow-node ${step >= 0 ? 'is-on' : ''}`}><span><Icon name="code" size={25} />{token(step === 0)}</span><strong>Submission</strong><small>{step > 0 ? 'Submitted' : 'Ready'}</small></div>
             <div className={`sc-flow-line ${step >= 1 ? 'is-on' : ''}`} />
-            <div className={`sc-flow-node ${step >= 1 ? 'is-on' : ''} ${step === 1 ? 'is-evaluating' : ''}`}><span><Icon name="spark" size={25} />{token(step === 1 || step === 2)}</span><strong>AI review</strong><small>{step >= 2 ? 'Score 92 / 100' : step >= 1 ? 'Evaluating' : 'Waiting'}</small></div>
-            <div className={`sc-flow-line ${step >= 4 ? 'is-on' : ''}`} />
-            <div className={`sc-reviewers ${step >= 3 ? 'is-on' : ''} ${step >= 4 ? 'is-connected' : ''}`}><p className="sc-small-label">THREE PEER REVIEWERS</p>{token(step >= 3 && step <= 5)}
-              {[['AM', 'Alex'], ['SR', 'Sam'], ['JL', 'Jordan']].map(([initials, name], index) => <div className={`sc-reviewer ${step >= 4 ? 'is-connected' : ''}`} style={{ '--review-index': index }} key={name}><span>{initials}</span><strong>{name}</strong>
-                <AnimatePresence mode="wait" initial={false}><motion.small key={step >= 5 ? 'approved' : step >= 4 ? 'connected' : step >= 3 ? 'joined' : 'waiting'}
-                  initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, delay: step >= 5 ? index * 0.16 : 0 }}>
-                  {step >= 5 ? <><Icon name="check" size={12} /> {94 - index * 3}/100</> : step >= 4 ? 'Connected' : step >= 3 ? 'Joined' : 'Waiting'}
+            <div className={`sc-flow-node ${step >= 1 ? 'is-on' : ''} ${step === 1 ? 'is-evaluating' : ''}`}><span><Icon name="spark" size={25} />{token(step === 1 || step === 2)}</span><strong>AI Review</strong><small>{step >= 2 ? 'Score 92 / 100' : step >= 1 ? 'Evaluating' : 'Waiting'}</small></div>
+            <div className={`sc-flow-line ${step >= 3 ? 'is-on' : ''}`} />
+            <div className={`sc-reviewers ${step >= 3 ? 'is-on' : ''} ${step >= 5 ? 'is-connected' : ''}`}><p className="sc-small-label">THREE PEER REVIEWERS</p>{token(step >= 3 && step <= 8)}
+              {[['AM', 'Alex'], ['SR', 'Sam'], ['JL', 'Jordan']].map(([initials, name], index) => <motion.div className={`sc-reviewer ${step >= 5 ? 'is-connected' : ''}`} style={{ '--review-index': index }} key={name}
+                initial={false} animate={{ opacity: step >= 3 + index ? 1 : 0.42, x: step >= 3 + index ? 0 : -4 }} transition={{ duration: 0.35, delay: step >= 3 + index ? index * 0.06 : 0 }}>
+                <span>{initials}</span><strong>{name}</strong>
+                <AnimatePresence mode="wait" initial={false}><motion.small key={step >= 6 + index ? 'approved' : step >= 5 ? 'connected' : step >= 3 + index ? 'joined' : 'waiting'}
+                  initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                  {reviewerStatus(index)}
                 </motion.small></AnimatePresence>
-              </div>)}
+              </motion.div>)}
             </div>
-            <div className={`sc-flow-line ${step >= 6 ? 'is-on' : ''}`} />
-            <div className={`sc-flow-node ${step >= 6 ? 'is-on is-published' : ''}`}><span><Icon name="globe" size={25} />{token(step === 6)}</span><strong>Publish</strong><small>{step >= 6 ? 'Published' : 'Awaiting review'}</small></div>
+            <div className={`sc-flow-line ${step >= 9 ? 'is-on' : ''}`} />
+            <div className={`sc-flow-node ${step >= 9 ? 'is-on is-published' : ''}`}><span><Icon name="globe" size={25} />{token(step === 9)}</span><strong>Challenge</strong><small>{step >= 9 ? 'Published' : 'Awaiting review'}</small></div>
           </div></LayoutGroup>
           <div className="sc-review-controls"><p aria-live="polite"><span className="sc-live-dot" /><AnimatePresence mode="wait" initial={false}><motion.span key={step} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>{messages[step]}</motion.span></AnimatePresence></p>
             <div className="sc-review-actions">
-              {!reduced && <button className="sc-control-button" onClick={() => { if (step === 6) setStep(0); setPlaying(!playing || step === 6); }}><Icon name={playing && step < 6 ? 'pause' : 'play'} size={15} />{playing && step < 6 ? 'Pause' : 'Play workflow'}</button>}
-              <button className="sc-control-button" onClick={() => selectStep((step + 1) % 7)}><Icon name={step === 6 ? 'refresh' : 'arrow'} size={16} />{step === 6 ? 'Replay' : 'Next step'}</button>
+              <button className="sc-control-button" onClick={() => playing ? setPlaying(false) : play()}><Icon name={playing ? 'pause' : 'play'} size={15} />{playing ? 'Pause' : step === 9 ? 'Play Again' : 'Play Workflow'}</button>
+              <button className="sc-control-button" disabled={step === 9} onClick={() => selectStep(step + 1)}><Icon name="arrow" size={16} />Next Step</button>
+              {hasStarted && <button className="sc-control-button sc-reset-button" onClick={reset}><Icon name="refresh" size={15} />Reset Demo</button>}
             </div>
           </div>
           <div className="sc-review-steps">{reviewSteps.map((name, index) => <button key={name} title={name} aria-label={name} aria-pressed={step === index} className={index <= step ? 'is-filled' : ''} onClick={() => selectStep(index)} />)}</div>
@@ -328,10 +377,65 @@ function Review() {
   </section>;
 }
 
+const planFeatures = {
+  free: [
+    '1 Challenge per day',
+    '1 AI Evaluation per day',
+    'Access to the SmartCoach learning platform',
+    'Earn XP and progress through levels',
+    'Access to the community',
+  ],
+  premium: [
+    'Unlimited Challenges',
+    'Unlimited AI Evaluations',
+    'Access to all Free plan features',
+    'Unlimited daily learning activity',
+    'Full access to the SmartCoach experience',
+  ],
+};
+
+function Pricing() {
+  const [premiumMessage, setPremiumMessage] = useState('');
+  function handlePremiumCheckout() {
+    // Integration point for a future billing provider and server-side entitlement flow.
+    setPremiumMessage('Premium billing is not configured yet. Checkout and account entitlements must be connected before Premium access can be activated.');
+  }
+  return <section id="pricing" className="sc-section sc-pricing">
+    <div className="sc-container">
+      <Reveal><SectionHeading number="05" label="Plans that grow with you" title="Choose Your Learning Experience">Start learning for free, or unlock unlimited possibilities with SmartCoach Premium.</SectionHeading></Reveal>
+      <div className="sc-pricing-grid">
+        <motion.article className="sc-plan-card sc-plan-free" initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.18 }} transition={{ duration: 0.6, ease }} whileHover={{ y: -5 }} whileTap={{ scale: 0.99 }}>
+          <div className="sc-plan-top"><span className="sc-plan-icon"><Icon name="layers" size={19} /></span><span className="sc-plan-label">Get started</span></div>
+          <h3>Free</h3>
+          <p className="sc-plan-description">Everything you need to start your learning journey.</p>
+          <p className="sc-plan-price"><strong>$0</strong><span>/ month</span></p>
+          <Link className="sc-button sc-button-outline sc-plan-cta" to="/register">Get Started Free <Icon name="arrow" size={17} /></Link>
+          <div className="sc-plan-divider" />
+          <p className="sc-plan-includes">Included in your plan</p>
+          <ul className="sc-plan-features">{planFeatures.free.map(feature => <li key={feature}><Icon name="check" size={16} />{feature}</li>)}</ul>
+        </motion.article>
+        <motion.article className="sc-plan-card sc-plan-premium" initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.18 }} transition={{ duration: 0.65, delay: 0.1, ease }} whileHover={{ y: -7 }} whileTap={{ scale: 0.99 }}>
+          <span className="sc-plan-popular"><Icon name="spark" size={13} /> Most Popular</span>
+          <div className="sc-plan-top"><span className="sc-plan-icon"><Icon name="bolt" size={19} /></span><span className="sc-plan-label">For the full experience</span></div>
+          <h3>Premium</h3>
+          <p className="sc-plan-description">Unlock your full learning potential without daily limits.</p>
+          <p className="sc-plan-price"><strong>$20</strong><span>/ month</span></p>
+          <motion.button className="sc-button sc-button-primary sc-plan-cta" onClick={handlePremiumCheckout} whileHover={{ scale: 1.025 }} whileTap={{ scale: 0.97 }}>Get Premium <Icon name="arrow" size={17} /></motion.button>
+          <div className="sc-plan-divider" />
+          <p className="sc-plan-includes">Everything in Free, plus</p>
+          <ul className="sc-plan-features">{planFeatures.premium.map(feature => <li key={feature}><Icon name="check" size={16} />{feature}</li>)}</ul>
+        </motion.article>
+      </div>
+      <AnimatePresence>{premiumMessage && <motion.p className="sc-pricing-notice" role="status" initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25, ease }}><Icon name="spark" size={16} />{premiumMessage}</motion.p>}</AnimatePresence>
+      <p className="sc-pricing-caveat">The app does not currently enforce these daily plan limits or provide subscription billing. Premium activation requires payment and account entitlement setup.</p>
+    </div>
+  </section>;
+}
+
 function Closing() {
   return <section className="sc-closing"><div className="sc-container"><Reveal>
     <div className="sc-closing-panel"><div className="sc-closing-art" aria-hidden="true"><i /><i /><i /><i /></div>
-      <div><p className="sc-kicker"><span>05</span><i />Your next step</p><h2>Ready to Become a UI Master?</h2><p>Your next challenge starts here.</p>
+      <div><p className="sc-kicker"><span>06</span><i />Your next step</p><h2>Ready to Become a UI Master?</h2><p>Your next challenge starts here.</p>
         <div className="sc-hero-actions"><Link className="sc-button sc-button-primary" to="/challenges">Start Learning <Icon name="arrow" size={18} /></Link><Link className="sc-button sc-button-outline" to="/register">Join SmartCoach</Link></div>
       </div>
     </div>
@@ -339,5 +443,5 @@ function Closing() {
 }
 
 export default function Showcase() {
-  return <MotionConfig reducedMotion="user"><Hero /><Journey /><Demo /><Rewards /><Review /><Closing /></MotionConfig>;
+  return <MotionConfig reducedMotion="user"><Hero /><Journey /><Demo /><Rewards /><Review /><Pricing /><Closing /></MotionConfig>;
 }

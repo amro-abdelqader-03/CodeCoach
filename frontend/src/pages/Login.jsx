@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, apiMessage, clearAdminToken, getAdminToken, setAdminToken } from '../shared/api.js';
-import brandLogo from '../../images/Brand_logo.png';
+import { BrandLogo } from '../landing/BrandLogo.jsx';
+import GlobalFooter from '../landing/GlobalFooter.jsx';
 import { Icon } from '../components/Ui.jsx';
 import { PasswordInput } from '../user/UserUi.jsx';
 
@@ -58,9 +59,9 @@ export default function LoginPage() {
     }
   }
 
-  return <main className="admin-login-page">
+  return <div className="admin-auth-shell"><main className="admin-login-page">
     <section className="admin-login-card" aria-labelledby="admin-login-title">
-      <Link className="admin-login-brand" to="/" aria-label="Smart Coach home"><img src={brandLogo} alt="" className="admin-login-logo" /><span>Smart Coach <span>ADMIN</span></span></Link>
+      <BrandLogo className="admin-login-brand" />
       <p className="admin-eyebrow">Administrator workspace</p><h1 id="admin-login-title" className="admin-page-heading">Welcome back</h1><p className="admin-page-description">Sign in with your administrator account to continue.</p>
       <form className="admin-login-form" method="post" onSubmit={submit}>
         {error && <p className="admin-login-error" role="alert">{error}</p>}
@@ -71,5 +72,5 @@ export default function LoginPage() {
       </form>
       <Link className="admin-login-back" to="/">Return to Smart Coach</Link>
     </section>
-  </main>;
+  </main><GlobalFooter className="admin-login-footer" /></div>;
 }

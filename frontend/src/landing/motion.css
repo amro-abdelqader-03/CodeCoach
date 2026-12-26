@@ -36,6 +36,35 @@
   border-color: #386071;
   box-shadow: 0 30px 65px #0008, 0 0 0 5px #1e3b482e, 0 0 42px #0e53632b;
 }
+.sc-workspace-preview-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0 4px 6px;
+  border: 0;
+  background: transparent;
+  color: #9bd8df;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.sc-workspace-preview-toggle i { width: 6px; height: 6px; border-radius: 50%; background: var(--sc-cyan); }
+.sc-workspace-preview-toggle:hover { color: #e8fbff; }
+.sc-site-preview.is-compact-preview {
+  width: 56%;
+  margin-inline: auto;
+  border-inline: 1px solid #426673;
+  background: #142b35;
+}
+.sc-site-preview.is-compact-preview .sc-site-nav { padding-inline: 7px; }
+.sc-site-preview.is-compact-preview .sc-site-nav-links { display: none; }
+.sc-site-preview.is-compact-preview .sc-site-body { flex-direction: column; min-height: 0; }
+.sc-site-preview.is-compact-preview .sc-site-copy { width: 100%; padding: 8px 8px 0; }
+.sc-site-preview.is-compact-preview .sc-site-copy strong { margin-block: 4px 6px; font-size: clamp(10px, 1.1vw, 15px); }
+.sc-site-preview.is-compact-preview .sc-site-copy > span, .sc-site-preview.is-compact-preview .sc-site-copy i { display: none; }
+.sc-site-preview.is-compact-preview .sc-form-art { width: 88%; margin: -4px auto 0; }
+.sc-hero-notice { display: flex; align-items: center; gap: 5px; color: #a5dce3; font-size: 9px; }
+.sc-hero-notice::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--sc-cyan); }
 .sc-float-task, .sc-float-xp { box-shadow: 0 12px 32px #0008, inset 0 1px #ffffff0b; }
 .sc-float-xp { background: #15323d; border-color: #347589; }
 .sc-button, .sc-control-button, .sc-step-controls button {
@@ -208,6 +237,7 @@
 .sc-reviewer::after { left: -11px; width: 11px; }
 .sc-flow-node.is-evaluating > span { animation: sc-evaluate 1.2s var(--sc-ease) 2; }
 .sc-flow-node.is-published > span { animation: sc-publish .75s var(--sc-ease) both; }
+.sc-flow-node.is-published > span { animation: sc-publish .75s var(--sc-ease) 1; }
 @keyframes sc-evaluate { 50% { box-shadow: 0 0 0 5px #20d9f21a; } }
 @keyframes sc-publish { 45% { box-shadow: 0 0 0 8px #20d9f22b; scale: 1.1; } }
 .sc-closing-panel {
@@ -228,6 +258,7 @@
 @media (max-width: 800px) {
   .sc-stage { min-height: 54px; }
   .sc-detail-mobile { min-height: 0; align-self: stretch; }
+  .sc-workspace-preview-toggle { font-size: 9px; }
   .sc-detail-mobile .sc-stage-diagram { top: 18%; width: 75px; height: 49px; right: 5%; }
   .sc-stage-list::before, .sc-journey-progress { display: none; }
   .sc-stage:not(:last-of-type)::after {
@@ -245,6 +276,7 @@
   .sc-hero-light { inset: 20% -20% -10% 0; }
   .sc-review-controls { gap: 8px; }
   .sc-review-actions { width: 100%; }
+  .sc-site-preview.is-compact-preview .sc-site-copy strong { font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sc-landing *, .sc-landing *::before, .sc-landing *::after {

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BrandMark, Icon } from './Visuals.jsx';
+import { Icon } from './Visuals.jsx';
+import { BrandLogo } from './BrandLogo.jsx';
+import GlobalFooter from './GlobalFooter.jsx';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
@@ -8,17 +10,17 @@ import '@fontsource/inter/latin-700.css';
 import '@fontsource/inter/latin-800.css';
 import './landing.css';
 import './motion.css';
+import './pricing.css';
 
 const navigation = [
   ['journey', 'Learning journey'],
   ['demo', 'AI demo'],
   ['rewards', 'Rewards'],
   ['review', 'Peer review'],
+  ['pricing', 'Pricing'],
 ];
 
-export function Brand() {
-  return <Link className="sc-brand" to="/" aria-label="SmartCoach home"><BrandMark /><span>Smart<span>Coach</span></span></Link>;
-}
+export const Brand = BrandLogo;
 
 export default function LandingShell({ user, onSignOut, error, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -46,8 +48,6 @@ export default function LandingShell({ user, onSignOut, error, children }) {
       {error && <p className="sc-container sc-header-error" role="alert">{error}</p>}
     </header>
     <main id="main-content">{children}</main>
-    <footer className="sc-footer">
-      <div className="sc-container sc-footer-inner"><Brand /><p>Learn by building.</p><div><Link to="/challenges">Challenges</Link><Link to="/how-it-works">How it works</Link><a href="#main-content">Back to top <Icon name="up" /></a></div></div>
-    </footer>
+    <GlobalFooter className="sc-container" />
   </div>;
 }

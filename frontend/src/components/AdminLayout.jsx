@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, apiMessage, clearAdminToken } from '../shared/api.js';
-import brandLogo from '../../images/Brand_logo.png';
+import { formatDate } from '../shared/format.js';
+import Toast from './Toast.jsx';
+import { BrandLogo } from '../landing/BrandLogo.jsx';
+import GlobalFooter from '../landing/GlobalFooter.jsx';
 import { Icon } from './Ui.jsx';
 import { useAdminUi } from '../store.js';
 
@@ -49,6 +52,7 @@ export default function AdminLayout({ page, admin, children }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [toast, setToast] = useState('');
   const active = activeNavigation[page] || page;
 
   async function loadNotifications() {
@@ -66,6 +70,7 @@ export default function AdminLayout({ page, admin, children }) {
   async function markNotificationRead(id) {
     await api(`notifications/${id}/read`, { method: 'PATCH' });
     await loadNotifications();
+    setToast('Notification marked as read');
   }
 
   async function logout() {
@@ -85,10 +90,7 @@ export default function AdminLayout({ page, admin, children }) {
       <aside id="admin-sidebar" className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col justify-between bg-surface-container-lowest shadow-xl transition-transform md:translate-x-0${menuOpen ? '' : ' -translate-x-full'}`}>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <div className="flex h-16 items-center justify-between px-4">
-            <Link to="/admin/dashboard" className="flex items-center gap-2.5">
-              <img src={brandLogo} alt="" className="h-9 w-9 rounded-lg" />
-              <span className="font-headline-sm text-headline-sm font-semibold">Smart Coach</span>
-            </Link>
+            <BrandLogo to="/admin/dashboard" className="gap-2.5 [&_.sc-mark]:h-9 [&_.sc-mark]:w-9 [&>span]:font-headline-sm [&>span]:text-headline-sm [&>span]:font-semibold" />
             <span className="rounded bg-primary-container/20 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-secondary">Admin</span>
           </div>
           <nav className="flex-1 space-y-1 px-2 py-4" aria-label="Admin navigation">
@@ -119,17 +121,31 @@ export default function AdminLayout({ page, admin, children }) {
           <div className="flex items-center gap-3">
             <label className="relative hidden lg:block"><Icon className="absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-outline">search</Icon><input id="admin-search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} className="w-64 rounded-lg bg-surface-container-low py-2 pl-9 pr-3 text-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-secondary" type="search" placeholder="Search this page..." aria-label="Search this page" /></label>
             <span className="hidden items-center gap-2 rounded-full bg-surface-container-low px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-secondary xl:flex"><span className="h-2 w-2 animate-pulse rounded-full bg-secondary" />Core online</span>
-            <div className="relative"><button id="admin-notifications" type="button" aria-label={`Notifications, ${unreadCount} unread`} onClick={() => setNotificationsOpen((open) => !open)} className="relative rounded-lg p-2 text-on-surface-variant hover:bg-surface-container"><Icon>notifications</Icon>{unreadCount > 0 && <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-error px-1 text-center text-[10px] text-white">{unreadCount}</span>}</button>{notificationsOpen && <div className="absolute right-0 top-12 z-50 w-80 rounded-xl border border-white/10 bg-surface-container-lowest p-3 shadow-2xl"><div className="mb-2 flex items-center justify-between"><strong className="text-sm">Notifications</strong>{unreadCount > 0 && <button className="text-xs text-secondary" onClick={async () => { await api('notifications/read-all', { method: 'POST' }); loadNotifications(); }}>Mark all read</button>}</div>{notifications.length ? notifications.map((item) => <button key={item.id} onClick={() => markNotificationRead(item.id)} className={`block w-full rounded-lg p-2 text-left hover:bg-surface-container ${item.read_at ? 'opacity-60' : ''}`}><span className="block text-sm font-medium">{item.data?.title}</span><span className="mt-1 block text-xs text-on-surface-variant">{item.data?.message}</span></button>) : <p className="p-2 text-xs text-on-surface-variant">No notifications yet.</p>}</div>}</div>
+            <div className="admin-notification-wrap">
+              <button id="admin-notifications" type="button" aria-label={`Notifications, ${unreadCount} unread`} aria-expanded={notificationsOpen} aria-controls="admin-notification-panel" onClick={() => setNotificationsOpen((open) => !open)} className="admin-icon-button">
+                <Icon>notifications</Icon>{unreadCount > 0 && <span className="admin-notification-count" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+              </button>
+              {notificationsOpen && <section className="admin-notification-panel" id="admin-notification-panel" aria-label="Notifications">
+                <div className="admin-notification-heading"><div><strong>Notifications</strong><span>{unreadCount ? `${unreadCount} unread` : 'You’re all caught up'}</span></div>{unreadCount > 0 && <button type="button" className="admin-notification-action" onClick={async () => { await api('notifications/read-all', { method: 'POST' }); await loadNotifications(); setToast('All notifications marked as read'); }}>Mark all read</button>}</div>
+                <div className="admin-notification-list">
+                  {notifications.length ? notifications.map((item) => <button key={item.id} type="button" onClick={() => markNotificationRead(item.id)} className={`admin-notification-item${item.read_at ? ' is-read' : ' is-unread'}`}>
+                    <span className="admin-notification-copy"><strong>{item.data?.title || 'SmartCoach update'}</strong><span>{item.data?.message}</span><time dateTime={item.created_at}>{formatDate(item.created_at, { dateStyle: 'medium', timeStyle: 'short' })}</time></span>{!item.read_at && <span className="admin-notification-dot" aria-label="Unread" />}
+                  </button>) : <div className="admin-notification-empty"><Icon>notifications_none</Icon><strong>No notifications yet</strong><span>Platform updates will show up here.</span></div>}
+                </div>
+              </section>}
+            </div>
             <div className="flex items-center gap-2 border-l border-outline-variant/30 pl-3"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-on-primary"><Icon className="text-[18px]">person</Icon></span><span id="admin-user-name" className="hidden max-w-32 truncate text-sm sm:block">{admin?.name || 'Admin'}</span></div>
           </div>
         </header>
         <main id="admin-content" className="min-h-screen pt-16">
           <div className="mx-auto max-w-[1440px] px-4 pt-8 sm:px-6 lg:px-10">
-            {message && <p id="admin-global-message" className="mb-5 rounded-xl border border-error/20 bg-error-container/20 px-4 py-3 text-sm text-error" role="alert">{message}</p>}
+            {message && <p id="admin-global-message" className="admin-global-message mb-5 rounded-xl border px-4 py-3 text-sm" role="alert">{message}</p>}
             {children}
           </div>
         </main>
+        <GlobalFooter className="admin-global-footer mx-6" />
       </div>
+      <Toast message={toast} onDismiss={() => setToast('')} />
     </div>
   );
 }

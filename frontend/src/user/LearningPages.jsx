@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiMessage, userApi } from "../shared/api.js";
+import { formatDate } from "../shared/format.js";
 import { Alert, Heading, useRequest } from "./UserUi.jsx";
 import { useUser } from "./UserContext.js";
+import './peer-evaluations.css';
 
 export function CoachPage() {
   const {
@@ -88,6 +90,47 @@ export function PeerEvaluationsPage() {
   } = useRequest('peer-evaluations', 30000);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [slotDialogOpen, setSlotDialogOpen] = useState(false);
+  const [slotError, setSlotError] = useState('');
+  const [selectedSlotDay, setSelectedSlotDay] = useState('');
+  const [slotStartTime, setSlotStartTime] = useState('');
+  const [slotEndTime, setSlotEndTime] = useState('');
+  const dialogRef = useRef(null);
+  const openSlotButtonRef = useRef(null);
+
+  useEffect(() => {
+    if (!slotDialogOpen) return undefined;
+    const trigger = openSlotButtonRef.current;
+    (dialogRef.current?.querySelector('.peer-day-option:not(:disabled)') || dialogRef.current?.querySelector('.peer-modal-close'))?.focus();
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setSlotDialogOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = [...dialogRef.current.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]')];
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape);
+      document.body.style.overflow = previousOverflow;
+      trigger?.focus();
+    };
+  }, [slotDialogOpen]);
+
   async function mutate(path, method, payload) {
     setBusy(true);
     setMessage('');
@@ -104,16 +147,107 @@ export function PeerEvaluationsPage() {
       setBusy(false);
     }
   }
+
+  async function createSlot(event) {
+    event.preventDefault();
+    setSlotError('');
+    const values = {
+      start_date: localDateTimeValue(selectedSlotDay, slotStartTime),
+      end_date: slotEndTime,
+    };
+    const start = new Date(values.start_date);
+    const end = new Date(values.end_date);
+    const now = new Date();
+    const maxDate = new Date(now);
+    maxDate.setDate(maxDate.getDate() + 5);
+    const minutes = (end.getTime() - start.getTime()) / 60000;
+
+    if (!selectedSlotDay || !slotStartTime || Number.isNaN(start.getTime()) || start <= now) {
+      setSlotError('Choose a start time in the future.');
+      return;
+    }
+    if (!slotEndTime || Number.isNaN(end.getTime()) || end <= start) {
+      setSlotError('Choose an end time after the start time.');
+      return;
+    }
+    if (start > maxDate || end > maxDate) {
+      setSlotError('Evaluation slots must be within the next five days.');
+      return;
+    }
+    if (minutes < 15 || minutes > 120 || minutes % 15 !== 0) {
+      setSlotError('Choose a duration from 15 minutes to 2 hours in 15-minute increments.');
+      return;
+    }
+    if (getBusyRanges(data).some(range => intervalOverlaps(start, end, range.start, range.end))) {
+      setSlotError('That time conflicts with an existing slot or booked review. Choose another time.');
+      return;
+    }
+
+    setBusy(true);
+    setMessage('');
+    try {
+      const result = await userApi('peer-evaluations/slots', { method: 'POST', data: values });
+      setSlotDialogOpen(false);
+      setMessage(result.message || 'Your slot is open.');
+      window.location.reload();
+    } catch (e) {
+      setSlotError(apiMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (loading) return <p className="user-content user-muted">Loading peer evaluations…</p>;
-  return <section className="user-content"><Heading eyebrow="Learn together" title="Peer evaluations" copy="Offer time to review other learners, or book a review for your own challenge." /><Alert>{message || error}</Alert><div className="user-two-col user-appointment-grid"><section className="user-card"><h2>Offer evaluation time</h2><p className="user-muted">Slots are within five days and split into 15-minute appointments.</p><form className="user-form" onSubmit={e => {
-          e.preventDefault();
-          const values = Object.fromEntries(new FormData(e.currentTarget));
-          mutate('peer-evaluations/slots', 'POST', values);
-        }}><label>Start date and time<input type="datetime-local" name="start_date" required /></label><label>End date and time<input type="datetime-local" name="end_date" required /></label><label>Google Meet URL (optional)<input type="url" name="google_meet_link" placeholder="https://meet.google.com/..." /></label><button className="user-button" disabled={busy}>Offer time</button></form><h3>Your open times</h3>{data.mySlots?.map(slot => <p className="user-list-row" key={slot.id}><span>{new Date(slot.start_date).toLocaleString()} – {new Date(slot.end_date).toLocaleTimeString()}</span><button className="user-text-button" onClick={() => mutate(`peer-evaluations/slots/${slot.id}`, 'DELETE')}>Remove</button></p>)}</section><section className="user-card"><h2>Open review slots</h2>{data.openSlots?.map(slot => <form className="user-slot" key={slot.id} onSubmit={e => {
-          e.preventDefault();
-          const values = Object.fromEntries(new FormData(e.currentTarget));
-          mutate(`peer-evaluations/slots/${slot.id}/book`, 'POST', values);
-        }}><p><strong>{slot.evaluator?.name || 'Learner'}</strong> · {new Date(slot.start_date).toLocaleDateString()}</p><label>Challenge<select name="challenge_id" required>{data.eligibleChallenges?.map(challenge => <option key={challenge.id} value={challenge.id}>{challenge.title}</option>)}</select></label><label>Available time<select name="appointment_start" required>{(slot.available_start_times || []).map(time => <option key={time} value={time}>{new Date(time).toLocaleTimeString()}</option>)}</select></label><button className="user-button" disabled={busy || !data.eligibleChallenges?.length}>Book · 1 point</button></form>)}{!data.openSlots?.length && <p className="user-muted">No open review slots are available right now.</p>}</section></div><section className="user-card"><h2>Your appointments</h2>{data.myAppointments?.map(appointment => <p className="user-list-row" key={appointment.id}><span>{appointment.challenge?.title || 'Challenge evaluation'} · {new Date(appointment.start_date).toLocaleString()} · {appointment.status}{appointment.google_meet_link && <> · <a href={appointment.google_meet_link} target="_blank" rel="noreferrer">Join Google Meet</a></>}</span>{appointment.status === 'booked' && <button className="user-text-button" onClick={() => mutate(`peer-evaluations/appointments/${appointment.id}/cancel`, 'POST')}>Cancel</button>}{appointment.status === 'completed' && <strong>{appointment.human_score}/100</strong>}</p>)}</section><section className="user-card"><h2>Reviews waiting for you</h2>{data.appointmentsToEvaluate?.map(appointment => <ReviewForm key={appointment.id} appointment={appointment} criteria={data.humanCriteria} busy={busy} submit={values => mutate(`peer-evaluations/appointments/${appointment.id}/complete`, 'POST', values)} />)}{!data.appointmentsToEvaluate?.length && <p className="user-muted">No reviews are waiting for you.</p>}</section></section>;
+  const now = new Date();
+  const maxSlotDate = new Date(now);
+  maxSlotDate.setDate(maxSlotDate.getDate() + 5);
+  const busyRanges = getBusyRanges(data);
+  const dayChoices = nextFiveLocalDays(now).map(date => ({ date, key: localDateKey(date), available: hasAvailableSlotOnDay(date, busyRanges, now, maxSlotDate) }));
+  const selectedDayDate = dayChoices.find(day => day.key === selectedSlotDay)?.date;
+  const startDate = selectedDayDate && slotStartTime ? localDateTimeValue(selectedSlotDay, slotStartTime) : '';
+  const startMoment = startDate ? new Date(startDate) : null;
+  const startConflicts = startMoment && busyRanges.some(range => intervalOverlaps(startMoment, new Date(startMoment.getTime() + 15 * 60000), range.start, range.end));
+  const endTimeOptions = startMoment && startMoment > now && !startConflicts
+    ? validEndTimes(startMoment, busyRanges, maxSlotDate)
+    : [];
+  return <section className="user-content peer-review-page">
+    <header className="peer-review-heading"><div><p className="user-eyebrow">PEER WORKSPACE</p><h1>Peer Reviews</h1><p>Manage your availability and peer review sessions.</p></div><button ref={openSlotButtonRef} className="user-button peer-open-slot-button" type="button" onClick={() => { setSlotError(''); setSlotDialogOpen(true); }}><span className="material-symbols-outlined" aria-hidden="true">add</span>Open a Slot</button></header>
+    <Alert>{message || error}</Alert>
+
+    <section className="peer-section" aria-labelledby="peer-open-slots-heading">
+      <div className="peer-section-heading"><div><h2 id="peer-open-slots-heading">Open Slots</h2><p>Manage your availability or book an eligible review time.</p></div><span>{(data.mySlots?.length || 0) + (data.openSlots?.length || 0)} available</span></div>
+      <div className="peer-subsection"><h3>Your availability</h3>
+        {data.mySlots?.length ? <ul className="peer-list">{data.mySlots.map(slot => <li className="peer-list-row peer-own-slot" key={slot.id}><div className="peer-list-main"><span className="peer-date-mark">{new Date(slot.start_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span><div><strong>{formatDate(slot.start_date, { weekday: 'long', month: 'long', day: 'numeric' })}</strong><span>{new Date(slot.start_date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} – {new Date(slot.end_date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div></div><span className="peer-status peer-status-open" role="status" aria-label="Slot available">Open</span><button className="peer-action-danger" type="button" disabled={busy} onClick={() => mutate(`peer-evaluations/slots/${slot.id}`, 'DELETE')}>Remove</button></li>)}</ul> : <p className="peer-empty-line">No open slots yet. Open a slot when you’re ready to review.</p>}
+      </div>
+      <div className="peer-subsection peer-booking-subsection"><h3>Book another learner’s slot</h3><p className="peer-subsection-copy">Choose an open time and an eligible challenge to schedule your peer review.</p>
+        {data.openSlots?.length ? <ul className="peer-available-list">{data.openSlots.map(slot => <li className="peer-available-row" key={slot.id}><div className="peer-available-summary"><span className="peer-date-mark">{new Date(slot.start_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span><div><strong>{slot.evaluator?.name || 'Learner'}</strong><span>{new Date(slot.start_date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} · {new Date(slot.start_date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} – {new Date(slot.end_date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div><span className="peer-status peer-status-open" role="status" aria-label="Slot available">Open</span></div><form className="peer-booking-form" onSubmit={event => { event.preventDefault(); const values = Object.fromEntries(new FormData(event.currentTarget)); mutate(`peer-evaluations/slots/${slot.id}/book`, 'POST', values); }}><label><span>Challenge</span><select name="challenge_id" required disabled={!data.eligibleChallenges?.length}><option value="">Choose a challenge</option>{data.eligibleChallenges?.map(challenge => <option key={challenge.id} value={challenge.id}>{challenge.title}</option>)}</select></label><label><span>Available time</span><select name="appointment_start" required><option value="">Choose a time</option>{(slot.available_start_times || []).map(time => <option key={time} value={time}>{new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</option>)}</select></label><button className="user-button peer-book-button" type="submit" disabled={busy || !data.eligibleChallenges?.length}>Book · 1 point</button></form></li>)}</ul> : <p className="peer-empty-line">No review slots are available to book right now.</p>}
+        {!data.eligibleChallenges?.length && data.openSlots?.length > 0 && <p className="peer-inline-note">Complete and receive AI evaluations for every task in a challenge before booking its peer review.</p>}
+      </div>
+    </section>
+
+    <section className="peer-section" aria-labelledby="peer-appointments-heading">
+      <div className="peer-section-heading"><div><h2 id="peer-appointments-heading">Your Appointments</h2><p>Sessions you have booked with other learners.</p></div><span>{data.myAppointments?.length || 0}</span></div>
+      {data.myAppointments?.length ? <ul className="peer-list">{data.myAppointments.map(appointment => <li className="peer-list-row peer-appointment-row" key={appointment.id}><span className="peer-date-mark">{new Date(appointment.start_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span><div className="peer-list-main"><div><strong>{appointment.challenge?.title || 'Challenge evaluation'}</strong><span>With {appointment.evaluator?.name || 'your peer'} · {new Date(appointment.start_date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} · {new Date(appointment.start_date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}–{new Date(appointment.end_date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></div></div><span className={`peer-status peer-status-${appointment.status}`}>{appointment.status}</span>{appointment.google_meet_link && <a className="peer-action-link" href={appointment.google_meet_link} target="_blank" rel="noreferrer">Join meeting<span className="material-symbols-outlined">open_in_new</span></a>}{appointment.status === 'booked' && <button className="peer-action-danger" type="button" disabled={busy} onClick={() => mutate(`peer-evaluations/appointments/${appointment.id}/cancel`, 'POST')}>Cancel</button>}{appointment.status === 'completed' && <strong className="peer-score">{appointment.human_score}/100</strong>}</li>)}</ul> : <p className="peer-empty-line">No appointments booked yet.</p>}
+    </section>
+
+    <section className="peer-section" aria-labelledby="peer-waiting-heading">
+      <div className="peer-section-heading"><div><h2 id="peer-waiting-heading">Reviews Waiting for You</h2><p>Review a learner’s completed challenge work.</p></div><span>{data.appointmentsToEvaluate?.length || 0} waiting</span></div>
+      {data.appointmentsToEvaluate?.length ? <ul className="peer-review-queue">{data.appointmentsToEvaluate.map(appointment => <li key={appointment.id}><ReviewForm appointment={appointment} criteria={data.humanCriteria} busy={busy} submit={values => mutate(`peer-evaluations/appointments/${appointment.id}/complete`, 'POST', values)} /></li>)}</ul> : <p className="peer-empty-line">No peer reviews are waiting for you.</p>}
+    </section>
+
+    {slotDialogOpen && <div className="peer-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSlotDialogOpen(false); }}>
+      <section className="peer-slot-dialog" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="peer-slot-dialog-title" aria-describedby="peer-slot-dialog-copy">
+        <header><div><p className="user-eyebrow">YOUR AVAILABILITY</p><h2 id="peer-slot-dialog-title">Open a review slot</h2><p id="peer-slot-dialog-copy">Choose when you can review another learner’s work.</p></div><button className="peer-modal-close" type="button" aria-label="Close slot form" onClick={() => setSlotDialogOpen(false)}><span className="material-symbols-outlined">close</span></button></header>
+        <form className="peer-slot-form" onSubmit={createSlot} noValidate>
+          <div className="peer-slot-step"><h3><span>1</span>Choose a day</h3>{dayChoices.some(day => day.available) ? <div className="peer-day-options">{dayChoices.map(day => <button key={day.key} type="button" className={`peer-day-option${selectedSlotDay === day.key ? ' is-selected' : ''}`} aria-pressed={selectedSlotDay === day.key} disabled={!day.available} onClick={() => { setSelectedSlotDay(day.key); setSlotStartTime(''); setSlotEndTime(''); setSlotError(''); }}><span>{day.date.toLocaleDateString(undefined, { weekday: 'short' })}</span><b>{day.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</b></button>)}</div> : <p className="peer-no-days">There are no valid 15-minute windows in the next five days.</p>}</div>
+          <div className="peer-slot-step"><h3><span>2</span>Choose time</h3><div className="peer-time-fields"><label>Start time<input type="time" step="60" required disabled={!selectedDayDate || !dayChoices.some(day => day.key === selectedSlotDay && day.available)} value={slotStartTime} onChange={event => { setSlotStartTime(event.target.value); setSlotEndTime(''); setSlotError(''); }} /></label><label>End time<select required disabled={!slotStartTime || !endTimeOptions.length} value={slotEndTime} onChange={event => { setSlotEndTime(event.target.value); setSlotError(''); }}><option value="">{slotStartTime ? (endTimeOptions.length ? 'Choose end time' : 'No valid end times') : 'Choose start time first'}</option>{endTimeOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label></div>{startConflicts && <p className="peer-slot-inline-error" role="alert">That start time overlaps an existing slot or booked review.</p>}{slotStartTime && !startConflicts && !endTimeOptions.length && <p className="peer-slot-inline-error" role="status">No valid end time remains in the scheduling window.</p>}</div>
+          <div className="peer-slot-step peer-slot-confirm-step"><h3><span>3</span>Confirm</h3><div className="peer-slot-summary"><div><span>Date</span><b>{selectedDayDate ? selectedDayDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : 'Choose a day'}</b></div><div><span>Time</span><b>{slotStartTime ? new Date(localDateTimeValue(selectedSlotDay, slotStartTime)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Choose start'}{slotEndTime ? ` – ${new Date(slotEndTime).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}</b></div></div></div>
+          {slotError && <p className="peer-slot-error" role="alert">{slotError}</p>}
+          <footer><button className="peer-cancel-button" type="button" disabled={busy} onClick={() => setSlotDialogOpen(false)}>Cancel</button><button className="user-button peer-confirm-button" type="submit" disabled={busy || !selectedSlotDay || !slotStartTime || !slotEndTime || startConflicts || !endTimeOptions.some(option => option.value === slotEndTime)}>{busy ? 'Opening…' : 'Open Slot'}</button></footer>
+        </form>
+      </section>
+    </div>}
+  </section>;
 }
 
 function ReviewForm({
@@ -122,7 +256,9 @@ function ReviewForm({
   busy,
   submit
 }) {
-  return <form className="user-review-form" onSubmit={e => {
+  return <details className="peer-review-entry"><summary><div className="peer-review-entry-main"><span className="peer-review-icon material-symbols-outlined">rate_review</span><span><strong>{appointment.challenge?.title || 'Challenge review'}</strong><small>{appointment.user?.name || 'Learner'} · {appointment.start_date ? formatDate(appointment.start_date, { dateStyle: 'medium', timeStyle: 'short' }) : 'Ready to review'}</small></span></div><span className="peer-status peer-status-booked">Waiting</span><span className="peer-start-review">Start Review<span className="material-symbols-outlined">arrow_forward</span></span></summary>
+  <div className="peer-review-detail"><div className="peer-submission-list">{appointment.review_submissions?.map(item => <div key={item.id}><span className="material-symbols-outlined">description</span><span><b>{item.task?.description || 'Task submission'}</b><small>{item.submission_file_name} · AI score {item.ai_score ?? 'pending'}/100</small></span></div>)}{!appointment.review_submissions?.length && <p>No completed task submissions are attached.</p>}{appointment.google_meet_link && <a className="peer-action-link" href={appointment.google_meet_link} target="_blank" rel="noreferrer">Join Google Meet<span className="material-symbols-outlined">open_in_new</span></a>}</div>
+  <form className="user-review-form" onSubmit={e => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const values = {
@@ -130,5 +266,65 @@ function ReviewForm({
       criteria: criteria.map((_, i) => form.get(`criteria_${i}`) === 'on')
     };
     submit(values);
-  }}><h3>{appointment.challenge?.title || 'Challenge'} · {appointment.user?.name}</h3>{appointment.google_meet_link && <p><a className="user-button" href={appointment.google_meet_link} target="_blank" rel="noreferrer">Join Google Meet</a></p>}{(appointment.review_submissions || []).map(item => <p className="user-muted" key={item.id}>{item.task?.description}: {item.submission_file_name} — {item.ai_score}/100</p>)}{criteria?.map((criterion, index) => <label className="user-check" key={index}><input type="checkbox" name={`criteria_${index}`} />{criterion}</label>)}<label>Feedback<textarea name="feedback" minLength="10" maxLength="5000" required /></label><button className="user-button" disabled={busy}>Submit review</button></form>;
+  }}><p className="peer-form-heading">Your review for {appointment.user?.name || 'this learner'}</p>{criteria?.map((criterion, index) => <label className="user-check" key={index}><input type="checkbox" name={`criteria_${index}`} />{criterion}</label>)}<label>Feedback<textarea name="feedback" minLength="10" maxLength="5000" required /></label><button className="user-button" disabled={busy}>{busy ? 'Submitting…' : 'Submit review'}</button></form></div></details>;
+}
+
+function localDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function localDateTimeValue(day, time) {
+  return day && time ? `${day}T${time}` : '';
+}
+
+function nextFiveLocalDays(now) {
+  return Array.from({ length: 5 }, (_, offset) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset));
+}
+
+function getBusyRanges(data) {
+  const records = [
+    ...(data?.mySlots || []),
+    ...(data?.myAppointments || []).filter(item => item.status === 'booked'),
+    ...(data?.appointmentsToEvaluate || []).filter(item => item.status === 'booked'),
+  ];
+  return records.map(item => ({ start: new Date(item.start_date), end: new Date(item.end_date) }))
+    .filter(item => !Number.isNaN(item.start.getTime()) && !Number.isNaN(item.end.getTime()) && item.start < item.end)
+    .sort((a, b) => a.start - b.start);
+}
+
+function intervalOverlaps(start, end, blockedStart, blockedEnd) {
+  return start < blockedEnd && end > blockedStart;
+}
+
+function hasAvailableSlotOnDay(date, ranges, now, maxDate) {
+  const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  const windowStart = new Date(Math.max(dayStart.getTime(), now.getTime()));
+  const windowEnd = new Date(Math.min(dayEnd.getTime(), maxDate.getTime()));
+  if (windowEnd.getTime() - windowStart.getTime() < 15 * 60000) return false;
+
+  let cursor = windowStart;
+  for (const range of ranges) {
+    if (range.end <= cursor || range.start >= windowEnd) continue;
+    if (range.start.getTime() - cursor.getTime() >= 15 * 60000) return true;
+    if (range.end > cursor) cursor = range.end;
+    if (windowEnd.getTime() - cursor.getTime() < 15 * 60000) return false;
+  }
+  return windowEnd.getTime() - cursor.getTime() >= 15 * 60000;
+}
+
+function validEndTimes(start, ranges, maxDate) {
+  const options = [];
+  for (let minutes = 15; minutes <= 120; minutes += 15) {
+    const end = new Date(start.getTime() + minutes * 60000);
+    if (end > maxDate) break;
+    if (ranges.some(range => intervalOverlaps(start, end, range.start, range.end))) break;
+    const nextDay = localDateKey(start) !== localDateKey(end);
+    const label = end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    options.push({ value: `${localDateKey(end)}T${String(end.getHours()).padStart(2, '0')}:${String(end.getMinutes()).padStart(2, '0')}`, label: `${label}${nextDay ? ' · next day' : ''}` });
+  }
+  return options;
 }

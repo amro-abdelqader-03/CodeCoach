@@ -4,6 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\ShopItem;
 use App\Models\Appointment;
+use App\Models\Challenge;
+use App\Models\ChallengeSubmission;
+use App\Models\ChallengeTask;
+use App\Models\EvaluationSlot;
 use App\Models\User;
 use App\Notifications\SmartCoachNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -97,6 +101,71 @@ class SmartCoachApiTest extends TestCase
         auth()->forgetGuards();
         $this->actingAs($outsider, 'user')->getJson('/api/user/peer-evaluations')->assertOk()
             ->assertJsonCount(0, 'myAppointments')->assertJsonCount(0, 'appointmentsToEvaluate');
+    }
+
+    public function test_user_provided_meeting_link_is_preserved_from_slot_creation_through_booking(): void
+    {
+        $evaluator = User::factory()->create(['role' => 'user']);
+        $learner = User::factory()->create(['role' => 'user']);
+        $challenge = Challenge::create([
+            'title' => 'Peer review test', 'description' => 'Test challenge', 'difficulty' => 'easy',
+            'user_id' => $learner->id, 'status' => 'published',
+        ]);
+        $task = ChallengeTask::create([
+            'challenge_id' => $challenge->id, 'description' => 'Complete the review task',
+            'skills' => [], 'status' => 'complete',
+        ]);
+        ChallengeSubmission::create([
+            'challenge_id' => $challenge->id, 'challenge_task_id' => $task->id,
+            'user_id' => $learner->id, 'html_code' => '<main>Done</main>',
+            'status' => 'evaluated', 'ai_score' => 90,
+            'ai_evaluated_at' => now(), 'task_completed_at' => now(),
+        ]);
+
+        $meetingLink = 'https://meet.google.com/abc-defg-hij';
+        $slotStart = now()->addHour()->startOfMinute();
+        $this->actingAs($evaluator, 'user')->postJson('/api/user/peer-evaluations/slots', [
+            'start_date' => $slotStart->toDateTimeString(),
+            'end_date' => $slotStart->copy()->addMinutes(30)->toDateTimeString(),
+            'google_meet_link' => $meetingLink,
+        ])->assertOk();
+
+        $slot = EvaluationSlot::query()->where('evaluator_id', $evaluator->id)->firstOrFail();
+        $this->assertSame($meetingLink, $slot->google_meet_link);
+        auth()->forgetGuards();
+
+        $this->actingAs($learner, 'user')->postJson("/api/user/peer-evaluations/slots/{$slot->id}/book", [
+            'challenge_id' => $challenge->id,
+            'appointment_start' => $slotStart->toDateTimeString(),
+        ])->assertCreated();
+
+        $this->assertDatabaseHas('appointments', [
+            'evaluation_slot_id' => $slot->id,
+            'google_meet_link' => $meetingLink,
+        ]);
+        $this->travelTo($slotStart->copy()->addSecond());
+        $this->getJson('/api/user/peer-evaluations')->assertOk()
+            ->assertJsonPath('myAppointments.0.google_meet_link', $meetingLink);
+    }
+
+    public function test_slot_creation_without_a_meeting_link_is_discoverable_by_other_learners(): void
+    {
+        $evaluator = User::factory()->create(['role' => 'user']);
+        $learner = User::factory()->create(['role' => 'user']);
+        $slotStart = now()->addHours(2)->startOfMinute();
+
+        $this->actingAs($evaluator, 'user')->postJson('/api/user/peer-evaluations/slots', [
+            'start_date' => $slotStart->toDateTimeString(),
+            'end_date' => $slotStart->copy()->addMinutes(30)->toDateTimeString(),
+        ])->assertOk();
+
+        $slot = EvaluationSlot::query()->where('evaluator_id', $evaluator->id)->firstOrFail();
+        $this->assertNull($slot->google_meet_link);
+        auth()->forgetGuards();
+
+        $this->actingAs($learner, 'user')->getJson('/api/user/peer-evaluations')->assertOk()
+            ->assertJsonPath('openSlots.0.id', $slot->id)
+            ->assertJsonPath('openSlots.0.evaluator.id', $evaluator->id);
     }
 
     public function test_notifications_are_scoped_to_the_authenticated_recipient(): void

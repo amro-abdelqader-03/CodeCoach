@@ -26,14 +26,6 @@ export function Icon({ name, size = 20, className = '' }) {
   return <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.spark}</svg>;
 }
 
-export function BrandMark() {
-  return <svg className="sc-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-    <path d="M20 2 37 11.5v17L20 38 3 28.5v-17L20 2Z" fill="#102B35" stroke="#20D9F2" strokeWidth="1.5" />
-    <path d="m10 24 10-15 10 15h-6l-4-6-4 6h-6Z" fill="#20D9F2" />
-    <path d="m13 28 7-4 7 4-7 4-7-4Z" fill="#81F0FF" />
-  </svg>;
-}
-
 export function StageDiagram({ stage }) {
   const drawings = [
     <><rect x="33" y="22" width="94" height="61" rx="5" /><path d="M33 35h94M43 29h3m5 0h3M48 68l15-15 13 12 12-17 23 25" /><circle cx="102" cy="45" r="4" /></>,
@@ -76,8 +68,8 @@ export function FormArtwork({ id = 'form' }) {
   </svg>;
 }
 
-export function SitePreview({ id = 'site', scanning = false, scanStep = 0 }) {
-  return <div className={`sc-site-preview ${scanning ? 'is-scanning' : ''}`}>
+export function SitePreview({ id = 'site', scanning = false, scanStep = 0, compact = false }) {
+  return <div className={`sc-site-preview ${scanning ? 'is-scanning' : ''} ${compact ? 'is-compact-preview' : ''}`}>
     <div className="sc-site-nav"><strong><span className="sc-site-symbol">◈</span> Form Studio</strong><span className="sc-site-nav-links">Work &nbsp;&nbsp; Studio &nbsp;&nbsp; Contact</span></div>
     <div className="sc-site-body">
       <div className="sc-site-copy"><span>DESIGN / 001</span><strong>Shape the<br />digital space.</strong><i>Explore work <Icon name="arrow" size={10} /></i></div>
